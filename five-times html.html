@@ -1,0 +1,2907 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Five Times: Prayer, Habit & Productivity Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+/* Apply saved theme before first paint to prevent flashing */
+(function(){
+  try {
+    var raw = localStorage.getItem('five');
+    if (raw) {
+      var data = JSON.parse(raw);
+      if (data && (data.theme === 'light' || data.theme === 'dark')) {
+        document.documentElement.setAttribute('data-theme', data.theme);
+      }
+    }
+  } catch (e) {}
+})();
+</script>
+<style>
+:root {
+  --bg: #eef3f4;
+  --card: #ffffff;
+  --ink: #12303a;
+  --mute: #56707a;
+  --line: #cfdcdf;
+  --acc: #0f766e;
+  --sun: #d99a1b;
+  --on: #ffffff;
+  --danger: #b42318;
+  --soft-acc: rgba(15, 118, 110, 0.12);
+  --soft-sun: rgba(217, 154, 27, 0.15);
+  color-scheme: light;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d1b2a;
+    --card: #14283b;
+    --ink: #e7f0f2;
+    --mute: #96afbb;
+    --line: #2a4358;
+    --acc: #4fd1b5;
+    --sun: #f2bd4b;
+    --on: #082019;
+    --danger: #f97066;
+    --soft-acc: rgba(79, 209, 181, 0.15);
+    --soft-sun: rgba(242, 189, 75, 0.16);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d1b2a;
+  --card: #14283b;
+  --ink: #e7f0f2;
+  --mute: #96afbb;
+  --line: #2a4358;
+  --acc: #4fd1b5;
+  --sun: #f2bd4b;
+  --on: #082019;
+  --danger: #f97066;
+  --soft-acc: rgba(79, 209, 181, 0.15);
+  --soft-sun: rgba(242, 189, 75, 0.16);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15.5px/1.5 Figtree, system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+main {
+  max-width: 640px;
+  margin: auto;
+  padding: 18px 16px 64px;
+}
+@media (max-width: 520px) {
+  main { padding: 12px 12px 48px; }
+  h1 { font-size: 1.75rem; }
+  .jump-bar { gap: 5px; }
+  .jump-bar a { padding: 6px 10px; }
+  .date-nav { flex-wrap: wrap; }
+  .date-nav strong { order: -1; flex-basis: 100%; }
+  .row > input, .row > select { flex: 1 1 130px; }
+  .segmented { max-width: 100%; }
+  .segmented button { padding: 6px 8px; }
+  .card-list > li { padding: 10px; }
+}
+
+/* Typography */
+h1, h2, h3 {
+  font-family: Fraunces, Georgia, serif;
+  margin: 0;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+h1 { font-size: 2rem; line-height: 1.15; }
+h2 { font-size: 1.25rem; margin: 26px 0 8px; }
+p { margin: 4px 0; color: var(--mute); }
+.muted { color: var(--mute); }
+.intro-copy { margin-top: 8px; max-width: 52ch; }
+.more-tools { margin-top: 22px; }
+.more-tools > summary {
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+  padding: 12px 14px; list-style: none; font-size: .95rem;
+}
+.more-tools > summary::-webkit-details-marker { display: none; }
+.more-tools > summary::after { content: '＋'; float: right; color: var(--acc); }
+.more-tools[open] > summary::after { content: '−'; }
+
+/* Header & Theme Toggle */
+.app-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.segmented {
+  display: inline-flex;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 3px;
+  gap: 2px;
+}
+.segmented button {
+  border: 0;
+  background: transparent;
+  padding: 5px 10px;
+  font-size: 0.8rem;
+  border-radius: 7px;
+  color: var(--mute);
+  font-weight: 500;
+}
+.segmented button[aria-pressed="true"] {
+  background: var(--acc);
+  color: var(--on);
+  font-weight: 600;
+}
+
+/* Sticky Quick-Jump Bar */
+.jump-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 8px 4px;
+  margin: 12px -4px 4px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  scrollbar-width: none;
+}
+.jump-bar::-webkit-scrollbar { display: none; }
+.jump-bar a {
+  text-decoration: none;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  padding: 4px 11px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s, border-color 0.2s;
+}
+.jump-bar a:hover {
+  border-color: var(--acc);
+  color: var(--acc);
+  transform: translateY(-1px);
+}
+
+/* Spring-Motion Buttons & Inputs */
+button, select, input, textarea {
+  font: inherit;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 7px 12px;
+  min-width: 0;
+}
+button {
+  cursor: pointer;
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.25s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+button:hover { border-color: var(--acc); }
+button:active { transform: scale(0.93); }
+button[aria-pressed="true"], .btn-primary {
+  background: var(--acc);
+  border-color: var(--acc);
+  color: var(--on);
+  font-weight: 600;
+}
+.btn-primary:hover { filter: brightness(1.06); }
+.btn-sm { padding: 4px 9px; font-size: 0.8rem; border-radius: 7px; }
+.btn-ghost { background: transparent; border-color: transparent; color: var(--mute); }
+.btn-ghost:hover { background: var(--soft-acc); color: var(--acc); border-color: transparent; }
+.btn-danger { color: var(--danger); }
+:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+
+/* Cards, Lists & Rows */
+.panel {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin-top: 8px;
+}
+.card-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.card-list > li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.card-list > li:last-child { border-bottom: 0; }
+.card-list > li > .item-main { flex: 1; min-width: 0; }
+.row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 8px;
+}
+.row > input[type="text"], .row > input:not([type]), .row > input[type="search"] { flex: 1 1 160px; }
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 26px;
+}
+.section-head h2 { margin: 0; }
+
+/* Sun Arc & Hero */
+#mot { color: var(--ink); font: 600 1.08rem Fraunces, Georgia, serif; margin: 10px 0 4px; }
+#top { color: var(--acc); font-weight: 600; font-size: 0.9rem; }
+svg.arc-svg { width: 100%; height: auto; margin-top: 6px; display: block; }
+.sun-dot { animation: glow 2.2s ease-in-out infinite; }
+@keyframes glow { 50% { r: 9px; opacity: 0.55; } }
+
+/* Progress Bar */
+.prog-track { height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 6px; }
+.prog-fill { height: 100%; width: 0; background: var(--acc); transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1); border-radius: 99px; }
+.prog-fill.sun { background: var(--sun); }
+
+/* Badges & Tags */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--mute);
+  white-space: nowrap;
+}
+.badge.cat { color: var(--acc); border-color: var(--soft-acc); background: var(--soft-acc); }
+.prio-badge { font-size: 0.68rem; font-weight: 700; padding: 2px 7px; border-radius: 99px; }
+.prio-badge[data-prio="High"] { background: rgba(180, 35, 24, 0.14); color: var(--danger); }
+.prio-badge[data-prio="Medium"] { background: var(--soft-sun); color: var(--sun); }
+.prio-badge[data-prio="Low"] { background: var(--soft-acc); color: var(--acc); }
+.task-done .task-title { text-decoration: line-through; color: var(--mute); }
+.task-focus-active { background: var(--soft-acc); }
+.group-header {
+  background: var(--bg);
+  padding: 6px 14px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--mute);
+  border-bottom: 1px solid var(--line);
+}
+
+/* Focus / Pomodoro Timer */
+.focus-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 14px;
+}
+.focus-panel.is-break .focus-ring-prog { stroke: var(--sun); }
+.focus-panel.is-break .focus-time { color: var(--sun); }
+.focus-ring-wrap {
+  position: relative;
+  width: 196px;
+  height: 196px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.focus-ring-wrap svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.focus-ring-track {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 10;
+}
+.focus-ring-prog {
+  fill: none;
+  stroke: var(--acc);
+  stroke-width: 10;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.35s ease, stroke 0.25s ease;
+}
+.focus-readout {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 18px;
+}
+.focus-time {
+  font: 600 2.55rem/1 Fraunces, Georgia, serif;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.focus-mode-lbl {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--mute);
+  margin-top: 5px;
+}
+.focus-task-lbl {
+  font-size: 0.78rem;
+  color: var(--mute);
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-top: 3px;
+}
+.focus-dots {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.focus-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--line);
+  transition: background 0.25s ease, transform 0.25s ease;
+}
+.focus-dot.done {
+  background: var(--acc);
+  transform: scale(1.1);
+}
+.focus-controls {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+}
+.focus-presets {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+}
+.focus-meta-bar {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 0.8rem;
+  color: var(--mute);
+}
+#focus-mini {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--card);
+  border: 1px solid var(--acc);
+  border-radius: 99px;
+  padding: 6px 10px 6px 14px;
+  box-shadow: 0 8px 24px rgba(18, 48, 58, 0.18);
+  font-size: 0.85rem;
+}
+#focus-mini[hidden] { display: none; }
+#focus-mini.is-break { border-color: var(--sun); }
+#focus-mini b {
+  font-family: Fraunces, Georgia, serif;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+/* Banners */
+.flag-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 99px;
+  margin-top: 8px;
+}
+.flag-badge.high { background: var(--soft-acc); color: var(--acc); border: 1px solid var(--acc); }
+.flag-badge.low { background: var(--soft-sun); color: var(--sun); border: 1px solid var(--sun); }
+.nudge-banner {
+  background: var(--card);
+  border: 1px solid var(--acc);
+  border-left: 4px solid var(--acc);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-top: 10px;
+  font-size: 0.86rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.rollover-banner {
+  background: var(--card);
+  border: 1px solid var(--sun);
+  border-left: 4px solid var(--sun);
+  border-radius: 12px;
+  padding: 12px;
+  margin-top: 10px;
+}
+.rollover-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+  font-size: 0.88rem;
+}
+
+/* Date Navigator */
+.date-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 6px 8px;
+}
+.date-nav strong { font-size: 0.92rem; text-align: center; flex: 1; }
+
+/* Stats & Charts */
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.stat-box {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 9px 10px;
+  text-align: center;
+}
+.stat-box b { display: block; font: 600 1.25rem Fraunces, Georgia, serif; color: var(--ink); }
+.stat-box small { font-size: 0.72rem; color: var(--mute); }
+.chart-box {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-top: 10px;
+}
+.chart-title {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 6px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.chart-sub { font-size: 0.75rem; color: var(--mute); margin-top: 5px; }
+.trend-row { margin-top: 6px; }
+.trend-label { display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 2px; }
+.trend-track { height: 7px; background: var(--line); border-radius: 99px; overflow: hidden; }
+.trend-fill { height: 100%; background: var(--acc); border-radius: 99px; transition: width 0.5s ease; }
+.trend-fill.sun { background: var(--sun); }
+.wd-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 6px; text-align: center; }
+.wd-cell {
+  border-radius: 8px;
+  padding: 6px 2px;
+  font-size: 0.72rem;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+.wd-cell b { display: block; font-size: 0.82rem; }
+.prio-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; }
+.prio-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 9px 6px;
+  text-align: center;
+}
+.prio-card b { display: block; font: 600 1.15rem Fraunces, Georgia, serif; }
+
+/* Tasbih */
+#tap {
+  width: 100%;
+  font: 600 2.5rem Fraunces, Georgia, serif;
+  padding: 20px;
+  margin-top: 8px;
+  border-radius: 14px;
+}
+
+/* Week Table */
+.table-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 14px; margin-top: 8px; }
+table { width: 100%; border-collapse: collapse; text-align: center; font-size: 0.85rem; }
+th, td { padding: 8px 4px; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: 0; }
+tr.week-row { cursor: pointer; transition: background 0.15s; }
+tr.week-row:hover { background: var(--bg); }
+tr.week-row.active-row { background: var(--soft-acc); }
+
+/* 2027 Heatmap */
+#year {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(7, 13px);
+  grid-auto-columns: 13px;
+  gap: 3px;
+  width: max-content;
+  padding: 6px 2px;
+}
+#year button {
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: var(--line);
+}
+#year button.f-prayer { background: var(--acc); }
+#year button.f-habit { background: var(--sun); }
+#year button.f-comb { background: var(--acc); }
+#year button.now { outline: 2px solid var(--sun); outline-offset: 1px; }
+.legend { display: flex; align-items: center; gap: 5px; font-size: 0.74rem; color: var(--mute); margin-top: 6px; }
+.legend i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; background: var(--line); }
+.day-detail {
+  margin-top: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 0.86rem;
+}
+.pill-row { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 6px; }
+.prayer-pill {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  color: var(--mute);
+}
+.prayer-pill.done { background: var(--acc); border-color: var(--acc); color: var(--on); }
+
+/* Review & Search */
+.review-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.86rem;
+}
+.review-item:last-child { border-bottom: 0; }
+.search-result {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+.search-result:hover { background: var(--bg); }
+.search-result:last-child { border-bottom: 0; }
+.arch-badge {
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: var(--line);
+  color: var(--mute);
+  margin-left: 5px;
+}
+
+/* Details Accordion */
+details > summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+details[open] .panel-body { animation: in 0.25s ease; margin-top: 8px; }
+
+/* Toast */
+#toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--ink);
+  color: var(--card);
+  padding: 8px 16px;
+  border-radius: 99px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  z-index: 100;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* Motion */
+.pop { animation: pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes pop { 50% { transform: scale(1.12); } }
+.intro .card-list > li { animation: in 0.45s both; }
+@keyframes in { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body class="intro">
+<main>
+  <!-- 1. Header & Theme Toggle -->
+  <header class="app-header">
+    <div>
+      <h1>Five Times</h1>
+      <p id="today-date"></p>
+    </div>
+    <div class="segmented" role="group" aria-label="Theme">
+      <button type="button" data-theme-btn="system" aria-pressed="true">System</button>
+      <button type="button" data-theme-btn="light" aria-pressed="false">Light</button>
+      <button type="button" data-theme-btn="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <p class="intro-copy">A calm place to check prayers, plan today, and notice steady progress. Your entries stay in this browser.</p>
+
+  <p id="mot"></p>
+  <p id="top" aria-live="polite"></p>
+
+  <!-- Sticky Quick-Jump Navigation -->
+  <nav class="jump-bar" aria-label="Quick navigation">
+    <a href="#today-date">Today</a>
+    <a href="#prayers-heading">Prayers</a>
+    <a href="#tasks-heading">Tasks</a>
+    <a href="#focus-heading">Focus</a>
+    <a href="#habits-heading">Habits</a>
+    <a href="#events-heading">Events</a>
+    <a href="#summary-heading">Summary</a>
+    <a href="#review-heading">Review</a>
+    <a href="#week-heading">Week</a>
+    <a href="#yh">2027</a>
+    <a href="#trends-heading">Analytics</a>
+    <a href="#search-heading">Search</a>
+    <a href="#backup-heading">Backup</a>
+  </nav>
+
+  <!-- Date Navigator (Immutable History) -->
+  <div class="date-nav" aria-label="Date navigator">
+    <button type="button" id="prev-day" class="btn-sm">← Prev</button>
+    <strong id="active-date-label"></strong>
+    <div style="display:flex;gap:4px">
+      <button type="button" id="go-today" class="btn-sm">Today</button>
+      <button type="button" id="next-day" class="btn-sm">Next →</button>
+    </div>
+  </div>
+
+  <!-- Unusual Day Flag, Overdue Nudge & Automatic Rollover -->
+  <div id="unusual-flag" hidden></div>
+  <div id="nudge-box" hidden></div>
+  <div id="rollover-box" hidden></div>
+
+  <!-- 2. Solar Prayer Times & Sun Arc -->
+  <svg id="arc" class="arc-svg" viewBox="0 0 320 130" role="img" aria-label="Today’s prayers along the sun’s path"></svg>
+  <p id="next" aria-live="polite"></p>
+
+  <h2 id="prayers-heading">Prayers</h2>
+  <ul id="prayers" class="card-list"></ul>
+  <div class="row">
+    <select id="city" aria-label="City">
+      <option value="13.05,80.27">Chennai (13.05°N, 80.27°E)</option>
+      <option value="8.09,77.54">Kanyakumari (8.09°N, 77.54°E)</option>
+    </select>
+    <select id="asr" aria-label="Asr method">
+      <option value="1">Asr: Shafi’i</option>
+      <option value="2">Asr: Hanafi</option>
+    </select>
+  </div>
+  <p><small>Times are calculated in IST (UTC+5:30, 18° Fajr & Isha). Verify against your local mosque.</small></p>
+
+  <div class="panel">
+    <div class="row" style="margin-top:0;justify-content:space-between">
+      <div>
+        <strong style="font-size:.9rem">Missed prayers (Qada)</strong>
+        <div class="row" style="margin-top:4px">
+          <button type="button" id="qm" class="btn-sm">Made up 1</button>
+          <b id="qada" style="min-width:24px;text-align:center">0</b>
+          <button type="button" id="qp" class="btn-sm">Add missed</button>
+        </div>
+      </div>
+      <div>
+        <strong style="font-size:.9rem">Water intake</strong>
+        <div class="row" style="margin-top:4px">
+          <button type="button" id="wm" class="btn-sm" aria-label="Remove a glass">−</button>
+          <b id="water" aria-live="polite">0 / 8</b>
+          <button type="button" id="wp" class="btn-sm">+ Glass</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Today's Checklist & Tasks -->
+  <div class="section-head">
+    <h2 id="tasks-heading">Checklist & tasks</h2>
+    <div class="segmented" role="group" aria-label="Task grouping">
+      <button type="button" data-group="flat" aria-pressed="true">Flat</button>
+      <button type="button" data-group="category" aria-pressed="false">Grouped</button>
+    </div>
+  </div>
+  <p id="task-summary" aria-live="polite"></p>
+  <div class="prog-track"><div id="task-fill" class="prog-fill"></div></div>
+  <ul id="tasks" class="card-list" style="margin-top:8px"></ul>
+
+  <div class="panel">
+    <form id="task-form">
+      <div class="row" style="margin-top:0">
+        <input id="task-input" placeholder="Add a task for this day..." aria-label="Task title" required>
+        <button type="submit" class="btn-primary">Add task</button>
+      </div>
+      <div class="row">
+        <select id="task-cat" aria-label="Category">
+          <option value="School">School</option>
+          <option value="Personal">Personal</option>
+          <option value="Health">Health</option>
+          <option value="Projects">Projects</option>
+        </select>
+        <select id="task-prio" aria-label="Priority">
+          <option value="High">High</option>
+          <option value="Medium" selected>Medium</option>
+          <option value="Low">Low</option>
+        </select>
+        <input id="task-est" type="number" min="5" max="600" step="5" value="30" style="width:76px" aria-label="Estimated minutes" title="Estimated minutes">
+        <label class="muted" style="font-size:.82rem;display:inline-flex;align-items:center;gap:4px">
+          <input id="task-rec" type="checkbox"> Repeat
+        </label>
+        <select id="task-freq" aria-label="Recurring schedule" style="display:none">
+          <option value="daily">Every day</option>
+          <option value="weekdays">Weekdays (Mon–Fri)</option>
+          <option value="weekends">Weekends (Sat–Sun)</option>
+          <option value="weekly">Weekly</option>
+        </select>
+      </div>
+    </form>
+
+    <!-- Day Templates -->
+    <p class="chart-sub">Reminders appear while this tracker is open. Your browser may ask once to allow notifications.</p>
+    <div class="row" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">
+      <span class="muted" style="font-size:.8rem;font-weight:600">Templates:</span>
+      <button type="button" class="btn-sm" data-tpl="school">School Day</button>
+      <button type="button" class="btn-sm" data-tpl="weekend">Weekend</button>
+      <button type="button" class="btn-sm" data-tpl="reset">Reset Day</button>
+    </div>
+
+    <!-- Collapsible Recurring Tasks Manager -->
+    <details style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">
+      <summary>Manage recurring tasks (<span id="rec-count">0</span>) ▾</summary>
+      <div class="panel-body">
+        <ul id="rec-list" class="card-list" style="margin-top:6px"></ul>
+      </div>
+    </details>
+  </div>
+
+  <!-- Focus / Pomodoro Timer -->
+  <div class="section-head">
+    <h2 id="focus-heading">Focus timer</h2>
+    <div class="segmented" role="group" aria-label="Timer mode">
+      <button type="button" data-focus-mode="focus" aria-pressed="true">Focus</button>
+      <button type="button" data-focus-mode="short" aria-pressed="false">Short break</button>
+      <button type="button" data-focus-mode="long" aria-pressed="false">Long break</button>
+    </div>
+  </div>
+  <div class="panel focus-panel" id="focus-panel">
+    <div class="row" style="margin-top:0;width:100%">
+      <select id="focus-task-select" aria-label="Linked task for focus timer" style="flex:1"></select>
+    </div>
+
+    <div class="focus-ring-wrap">
+      <svg viewBox="0 0 180 180" aria-hidden="true">
+        <circle class="focus-ring-track" cx="90" cy="90" r="78"></circle>
+        <circle id="focus-ring-prog" class="focus-ring-prog" cx="90" cy="90" r="78"></circle>
+      </svg>
+      <div class="focus-readout">
+        <div id="focus-time" class="focus-time" aria-live="off">25:00</div>
+        <div id="focus-mode-lbl" class="focus-mode-lbl">Focus session</div>
+        <div id="focus-task-lbl" class="focus-task-lbl">No linked task</div>
+      </div>
+    </div>
+
+    <div class="focus-controls">
+      <button type="button" id="focus-start" class="btn-primary">Start</button>
+      <button type="button" id="focus-reset">Reset</button>
+      <button type="button" id="focus-log-now" class="btn-sm" title="Stop and log elapsed minutes to linked task">Finish &amp; log</button>
+    </div>
+
+    <div class="focus-presets" id="focus-presets">
+      <span class="muted" style="font-size:.76rem">Minutes:</span>
+      <button type="button" class="btn-sm" data-focus-min="15" aria-pressed="false">15</button>
+      <button type="button" class="btn-sm" data-focus-min="25" aria-pressed="true">25</button>
+      <button type="button" class="btn-sm" data-focus-min="45" aria-pressed="false">45</button>
+      <button type="button" class="btn-sm" data-focus-min="50" aria-pressed="false">50</button>
+      <input id="focus-custom-min" type="number" min="1" max="180" value="25" style="width:62px;padding:3px 6px;font-size:.78rem" aria-label="Custom timer minutes">
+    </div>
+
+    <div class="focus-meta-bar">
+      <div style="display:flex;align-items:center;gap:8px">
+        <div class="focus-dots" id="focus-dots" aria-label="Pomodoro cycle progress"></div>
+        <span id="focus-today-stats">Today: 0m · 0 sessions</span>
+      </div>
+      <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer">
+        <input id="focus-sound" type="checkbox"> Chime
+      </label>
+    </div>
+  </div>
+
+  <!-- Daily Habits -->
+  <h2 id="habits-heading">Daily habits</h2>
+  <p id="prog"></p>
+  <div class="prog-track"><div id="fill" class="prog-fill"></div></div>
+  <ul id="habits" class="card-list" style="margin-top:8px"></ul>
+  <form class="row" id="add-habit-form">
+    <input id="new-habit" placeholder="New daily habit" aria-label="New habit" required>
+    <button type="submit" class="btn-primary">Add habit</button>
+  </form>
+
+  <!-- Calendar Events & .ics Import -->
+  <h2 id="events-heading">Calendar events</h2>
+  <ul id="events" class="card-list"></ul>
+  <div class="panel">
+    <form class="row" id="event-form" style="margin-top:0">
+      <input id="event-title" placeholder="Event title" aria-label="Event title" required>
+      <input id="event-time" type="time" aria-label="Event time">
+      <button type="submit" class="btn-primary btn-sm">Add</button>
+    </form>
+    <div class="row" style="margin-top:8px">
+      <label class="btn-sm" style="border:1px solid var(--line);border-radius:7px;padding:4px 10px;cursor:pointer;font-size:.8rem">
+        Import .ics calendar
+        <input type="file" id="ics-import" accept=".ics,text/calendar" hidden>
+      </label>
+      <span class="muted" id="ics-status" style="font-size:.78rem"></span>
+    </div>
+  </div>
+
+  <!-- Daily Notes -->
+  <h2 id="notes-heading">Daily notes</h2>
+  <div class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <span class="muted" style="font-size:.8rem">Context, blockers, or quick reflections</span>
+      <small id="note-saved" class="muted" style="font-size:.75rem"></small>
+    </div>
+    <textarea id="daily-notes" rows="3" style="width:100%;resize:vertical" placeholder="Write a quick note for this day..."></textarea>
+  </div>
+
+  <!-- Tasbih Counter -->
+  <h2>Tasbih</h2>
+  <button type="button" id="tap" aria-label="Count tasbih">0</button>
+  <div class="row">
+    <button type="button" id="reset-tas" class="btn-sm">Reset count</button>
+    <span class="muted" style="font-size:.82rem">Tap the counter above to increment</span>
+  </div>
+
+  <!-- 4. Daily Summary & Weekly Review -->
+  <h2 id="summary-heading">Daily summary</h2>
+  <div class="panel">
+    <div class="summary-grid" id="daily-summary-grid"></div>
+    <p class="chart-sub" id="daily-summary-time"></p>
+  </div>
+
+  <div class="section-head">
+    <h2 id="review-heading">Weekly review</h2>
+    <span class="muted" style="font-size:.78rem">Last 7 days</span>
+  </div>
+  <div class="panel">
+    <details open>
+      <summary>Wins, unfinished work & next week’s priorities ▾</summary>
+      <div class="panel-body">
+        <div style="font-size:.82rem;font-weight:600;color:var(--acc);margin-bottom:4px">Wins</div>
+        <div id="review-wins" class="muted" style="font-size:.85rem;margin-bottom:10px"></div>
+        <div style="font-size:.82rem;font-weight:600;color:var(--sun);margin-bottom:4px">Unfinished work</div>
+        <div id="review-unfinished" style="margin-bottom:12px"></div>
+        <div style="font-size:.82rem;font-weight:600;margin-bottom:4px">Next week’s priorities</div>
+        <div id="review-priorities"></div>
+        <form class="row" id="priority-add-form" style="margin-top:8px">
+          <input id="priority-input" placeholder="Add a priority for next week..." aria-label="Next week priority" required>
+          <button type="submit" class="btn-sm btn-primary">Add</button>
+        </form>
+      </div>
+    </details>
+  </div>
+
+  <!-- Gentle Goals & Reminders -->
+  <h2>Gentle goals & reminders</h2>
+  <div class="panel">
+    <div class="row" style="margin-top:0">
+      <label class="muted" style="font-size:.82rem">Prayers/day
+        <input id="goal-prayers" type="number" min="1" max="5" style="width:54px;padding:3px 6px">
+      </label>
+      <label class="muted" style="font-size:.82rem">Habits %
+        <input id="goal-habits" type="number" min="10" max="100" step="10" style="width:62px;padding:3px 6px">
+      </label>
+      <label class="muted" style="font-size:.82rem">Tasks/day
+        <input id="goal-tasks" type="number" min="1" max="20" style="width:54px;padding:3px 6px">
+      </label>
+    </div>
+    <p class="chart-sub" id="gentle-streak-label"></p>
+    <div class="row" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">
+      <label style="font-size:.82rem;display:inline-flex;align-items:center;gap:5px">
+        <input id="rem-enabled" type="checkbox"> Reminders
+      </label>
+      <label class="muted" style="font-size:.78rem">Morning <input id="rem-morning" type="time" style="padding:2px 5px"></label>
+      <label class="muted" style="font-size:.78rem">Midday <input id="rem-midday" type="time" style="padding:2px 5px"></label>
+      <label class="muted" style="font-size:.78rem">Evening <input id="rem-evening" type="time" style="padding:2px 5px"></label>
+    </div>
+  </div>
+
+  <details class="more-tools" id="more-tools">
+  <summary>Progress, history &amp; data <span class="muted" style="font-size:.8rem;font-weight:400">Weekly review, yearly view, analytics, search and backups</span></summary>
+
+  <!-- 5. Last 7 Days Table -->
+  <h2 id="week-heading">Last 7 days</h2>
+  <p id="streak"></p>
+  <div class="table-wrap">
+    <table id="week"></table>
+  </div>
+
+  <!-- 2027 Color-Coded Productivity Dashboard (Heatmap) -->
+  <div class="section-head">
+    <h2 id="yh">2027 Dashboard</h2>
+    <div class="segmented" role="group" aria-label="Heatmap view">
+      <button type="button" data-hm="combined" aria-pressed="true">Combined</button>
+      <button type="button" data-hm="prayers" aria-pressed="false">Prayers</button>
+      <button type="button" data-hm="habits" aria-pressed="false">Habits</button>
+    </div>
+  </div>
+  <div class="summary-grid" id="hm-summary"></div>
+  <div class="panel">
+    <p id="ys" style="font-size:.84rem;margin-top:0"></p>
+    <div style="overflow-x:auto"><div id="year"></div></div>
+    <div class="legend" id="hm-legend"></div>
+    <div id="day-detail" class="day-detail">Tap any square to inspect that day’s prayers, habits, water, and score.</div>
+  </div>
+
+  <!-- 6. Analytics & Productivity Charts -->
+  <div class="section-head">
+    <h2 id="trends-heading">Analytics dashboard</h2>
+    <div class="segmented" role="group" aria-label="Trend range">
+      <button type="button" data-trend="7" aria-pressed="false">7d</button>
+      <button type="button" data-trend="30" aria-pressed="true">30d</button>
+      <button type="button" data-trend="all" aria-pressed="false">All</button>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="chart-box">
+      <div class="chart-title">
+        <span>Daily completion rate</span>
+        <span class="muted" id="chart-rate-avg"></span>
+      </div>
+      <div id="chart-daily-rate"></div>
+    </div>
+
+    <div class="chart-box">
+      <div class="chart-title">
+        <span>Planned vs. finished tasks</span>
+        <div class="segmented" role="group" aria-label="Planned vs finished range">
+          <button type="button" data-pvf="7" aria-pressed="true" class="btn-sm">7d</button>
+          <button type="button" data-pvf="14" aria-pressed="false" class="btn-sm">14d</button>
+        </div>
+      </div>
+      <div id="chart-pvf"></div>
+      <div class="chart-sub">Light bar = planned · Solid teal = finished</div>
+    </div>
+
+    <div class="chart-box">
+      <div class="chart-title"><span>Completion by category</span></div>
+      <div id="trends-cats"></div>
+    </div>
+
+    <div class="chart-box">
+      <div class="chart-title"><span>Recurring task & habit consistency</span></div>
+      <div id="trends-habits"></div>
+      <div class="chart-sub" style="margin-top:8px;font-weight:600;color:var(--ink)">Weekday consistency (Mon–Sun)</div>
+      <div class="wd-grid" id="chart-wd-consistency"></div>
+    </div>
+
+    <div class="chart-box">
+      <div class="chart-title"><span>When tasks get done</span></div>
+      <div id="chart-when-dow"></div>
+      <div class="chart-sub" style="margin-top:8px">By time of day</div>
+      <div id="chart-when-tod"></div>
+    </div>
+
+    <div class="chart-box">
+      <div class="chart-title">
+        <span>Carryover rate</span>
+        <span class="muted" id="chart-carry-pct"></span>
+      </div>
+      <div id="chart-carry-list"></div>
+    </div>
+
+    <div class="chart-box">
+      <div class="chart-title">
+        <span>Estimated vs. actual time</span>
+        <span class="muted" id="chart-time-summary"></span>
+      </div>
+      <div id="chart-time-cats"></div>
+    </div>
+
+    <div class="chart-box">
+      <div class="chart-title"><span>Workload balance (avg planned tasks / day)</span></div>
+      <div id="chart-workload"></div>
+    </div>
+
+    <div class="chart-box">
+      <div class="chart-title"><span>Priority follow-through</span></div>
+      <div class="prio-grid" id="chart-priority"></div>
+    </div>
+  </div>
+
+  <!-- 7. Search, History Filters & Archive -->
+  <h2 id="search-heading">Search & history</h2>
+  <div class="panel">
+    <div class="row" style="margin-top:0">
+      <input type="search" id="search-input" placeholder="Search tasks, events, or notes..." aria-label="Search">
+      <select id="search-status" aria-label="Status filter">
+        <option value="All">All status</option>
+        <option value="Done">Done</option>
+        <option value="Unfinished">Unfinished</option>
+      </select>
+      <select id="search-prio" aria-label="Priority filter">
+        <option value="All">All priority</option>
+        <option value="High">High</option>
+        <option value="Medium">Medium</option>
+        <option value="Low">Low</option>
+      </select>
+    </div>
+    <div class="row" id="search-cat-pills" style="margin-top:8px"></div>
+    <ul id="search-results" class="card-list" style="margin-top:10px"></ul>
+  </div>
+
+  <!-- Export, Backup & Archive -->
+  <h2 id="backup-heading">Backup & data</h2>
+  <div class="panel">
+    <div class="row" style="margin-top:0">
+      <button type="button" id="export-json" class="btn-primary">Export JSON</button>
+      <button type="button" id="export-csv">Export CSV</button>
+      <label class="btn-sm" style="border:1px solid var(--line);border-radius:9px;padding:7px 12px;cursor:pointer;font-size:.9rem">
+        Import JSON
+        <input type="file" id="import-json" accept="application/json,.json" hidden>
+      </label>
+    </div>
+    <div class="row" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line);justify-content:space-between">
+      <label class="muted" style="font-size:.82rem;display:inline-flex;align-items:center;gap:6px">
+        Auto-archive older than
+        <select id="auto-archive-days" style="padding:3px 7px;font-size:.82rem">
+          <option value="0">Off</option>
+          <option value="60">60 days</option>
+          <option value="90">90 days</option>
+          <option value="180">180 days</option>
+        </select>
+      </label>
+      <button type="button" id="archive-now-btn" class="btn-sm">Archive now</button>
+    </div>
+    <p class="chart-sub" id="archive-status"></p>
+    <p class="chart-sub" id="backup-status"></p>
+  </div>
+  </details>
+</main>
+
+<!-- Floating mini-timer pill (shown while timer runs and scrolled away from Focus panel) -->
+<div id="focus-mini" hidden>
+  <b id="focus-mini-time" title="Jump to Focus timer">25:00</b>
+  <button type="button" id="focus-mini-toggle" class="btn-sm btn-primary">Pause</button>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const BASE_TITLE = document.title;
+const N = ['Fajr','Dhuhr','Asr','Maghrib','Isha'];
+const CATS = ['School','Personal','Health','Projects'];
+const MOTS = [
+  'Start with the next prayer. The rest of the day can follow.',
+  'Small deeds done every day grow large.',
+  'A missed day is not the end. Begin again today.',
+  'Discipline is keeping the promise you made last night.',
+  'Two focused hours beat a distracted day.',
+  'Sleep early tonight; tomorrow’s Fajr starts now.',
+  'Show up, even if today’s effort is small.',
+  'Look after your body; it carries your goals.',
+  'Finish one thing before starting the next.',
+  'Progress is quiet. Keep going.',
+  'Make the intention, then take the first step.',
+  'Be grateful for one thing before you begin.'
+];
+const TEMPLATES = {
+  school: [
+    {title:'Review lecture notes', category:'School', priority:'High', est:45},
+    {title:'Complete assignment / problem set', category:'School', priority:'High', est:60},
+    {title:'Read next chapter', category:'School', priority:'Medium', est:30}
+  ],
+  weekend: [
+    {title:'Weekly planning & review', category:'Personal', priority:'Medium', est:30},
+    {title:'Deep work on personal project', category:'Projects', priority:'High', est:90},
+    {title:'Long walk or workout', category:'Health', priority:'Medium', est:45}
+  ],
+  reset: [
+    {title:'Clear desk & inbox', category:'Personal', priority:'Medium', est:25},
+    {title:'Laundry & room reset', category:'Personal', priority:'Low', est:40},
+    {title:'Prep schedule for tomorrow', category:'Personal', priority:'High', est:20}
+  ]
+};
+
+const FOCUS_RING_CIRC = 2 * Math.PI * 78;
+
+const $ = id => document.getElementById(id);
+const key = d => `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+const toMidnight = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const isSameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+const fmtEst = m => {
+  m = Number(m) || 0;
+  if (!m) return '';
+  return m >= 60 ? `${Math.floor(m/60)}h${m%60 ? ` ${m%60}m` : ''}` : `${m}m`;
+};
+const fmtClock = sec => {
+  sec = Math.max(0, Math.ceil(sec));
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+};
+
+let S = {
+  days: {},
+  archive: {},
+  nextWeekPriorities: [],
+  autoArchiveDays: 0,
+  pvfRange: '7',
+  trendRange: '30',
+  hmView: 'combined',
+  habits: ['Workout','Skincare','Hair care','Study for 2 hours','Business for 2 hours','Sleep before 11 pm','Read Quran','Morning and evening dhikr'],
+  recurring: [],
+  goals: {prayers: 4, habitsPct: 70, tasks: 2},
+  reminders: {morning:'07:00', midday:'13:30', evening:'21:00', enabled:false, lastSent:{}},
+  rolloverDismissed: {},
+  lastBackup: '',
+  qada: 0,
+  tas: 0,
+  city: '13.05,80.27',
+  asr: '1',
+  theme: 'system',
+  taskGroup: 'flat',
+  focus: {
+    mode: 'focus',
+    durations: {focus: 25, short: 5, long: 15},
+    taskId: '',
+    taskDayKey: '',
+    sound: true,
+    running: false,
+    endAt: null,
+    remainingSec: 25 * 60,
+    totalSec: 25 * 60
+  }
+};
+
+try {
+  const saved = JSON.parse(localStorage.getItem('five') || '{}');
+  if (saved && typeof saved === 'object') Object.assign(S, saved);
+} catch (e) {}
+
+if (!S.days || typeof S.days !== 'object') S.days = {};
+if (!S.archive || typeof S.archive !== 'object') S.archive = {};
+if (!Array.isArray(S.habits)) S.habits = ['Workout','Skincare','Hair care','Study for 2 hours','Business for 2 hours','Sleep before 11 pm','Read Quran','Morning and evening dhikr'];
+if (!Array.isArray(S.recurring)) S.recurring = [];
+if (!Array.isArray(S.nextWeekPriorities)) S.nextWeekPriorities = [];
+if (!S.goals) S.goals = {prayers: 4, habitsPct: 70, tasks: 2};
+if (!S.reminders) S.reminders = {morning:'07:00', midday:'13:30', evening:'21:00', enabled:false, lastSent:{}};
+if (!S.rolloverDismissed) S.rolloverDismissed = {};
+if (!S.focus || typeof S.focus !== 'object') {
+  S.focus = {mode:'focus', durations:{focus:25,short:5,long:15}, taskId:'', taskDayKey:'', sound:true, running:false, endAt:null, remainingSec:1500, totalSec:1500};
+}
+if (!S.focus.durations) S.focus.durations = {focus:25, short:5, long:15};
+if (typeof S.focus.sound !== 'boolean') S.focus.sound = true;
+if (!['focus','short','long'].includes(S.focus.mode)) S.focus.mode = 'focus';
+if (!S.focus.totalSec) S.focus.totalSec = (S.focus.durations[S.focus.mode] || 25) * 60;
+if (typeof S.focus.remainingSec !== 'number') S.focus.remainingSec = S.focus.totalSec;
+
+const save = () => {
+  try { localStorage.setItem('five', JSON.stringify(S)); } catch (e) {}
+};
+
+let activeDate = toMidnight(new Date());
+let searchCat = 'All';
+let editingTaskId = null;
+let _focusTick = null;
+let _focusInView = true;
+
+function showToast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+/* Soft synthesized bell chime (offline-friendly via Web Audio API) */
+function playChime() {
+  if (!S.focus.sound) return;
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const notes = S.focus.mode === 'focus' ? [523.25, 659.25, 783.99] : [659.25, 523.25];
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      const t0 = ctx.currentTime + i * 0.18;
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(0.14, t0 + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.65);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.7);
+    });
+  } catch (e) {}
+}
+
+/* Theme Handling */
+function applyTheme(mode) {
+  S.theme = mode;
+  if (mode === 'system') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.setAttribute('data-theme', mode);
+  document.querySelectorAll('[data-theme-btn]').forEach(b => {
+    b.setAttribute('aria-pressed', b.dataset.themeBtn === mode ? 'true' : 'false');
+  });
+  save();
+}
+document.querySelectorAll('[data-theme-btn]').forEach(b => {
+  b.onclick = () => applyTheme(b.dataset.themeBtn);
+});
+
+/* Recurring Schedule Matcher */
+function freqMatch(freq, d, anchorDay) {
+  const wd = d.getDay();
+  if (freq === 'weekdays') return wd >= 1 && wd <= 5;
+  if (freq === 'weekends') return wd === 0 || wd === 6;
+  if (freq === 'weekly') return wd === (typeof anchorDay === 'number' ? anchorDay : 1);
+  return true;
+}
+
+function getDayReadonly(d) {
+  const k = key(d);
+  return S.days[k] || S.archive[k] || {p:[], h:[], w:0, t:[], ev:[], notes:'', rescheduled:0, focusMin:0, focusSessions:0};
+}
+
+function ensureDay(d) {
+  const k = key(d);
+  if (!S.days[k]) {
+    S.days[k] = {p:[], h:[], w:0, t:[], ev:[], notes:'', dismissedRec:[], rescheduled:0, focusMin:0, focusSessions:0};
+  }
+  const rec = S.days[k];
+  if (!Array.isArray(rec.p)) rec.p = [];
+  if (!Array.isArray(rec.h)) rec.h = [];
+  if (!Array.isArray(rec.t)) rec.t = [];
+  if (!Array.isArray(rec.ev)) rec.ev = [];
+  if (!Array.isArray(rec.dismissedRec)) rec.dismissedRec = [];
+  if (typeof rec.notes !== 'string') rec.notes = '';
+  if (typeof rec.rescheduled !== 'number') rec.rescheduled = 0;
+  if (typeof rec.focusMin !== 'number') rec.focusMin = 0;
+  if (typeof rec.focusSessions !== 'number') rec.focusSessions = 0;
+
+  const existingRecIds = new Set(rec.t.map(x => x.recId).filter(Boolean));
+  const dismissed = new Set(rec.dismissedRec);
+  S.recurring.forEach(tpl => {
+    if (!freqMatch(tpl.freq || 'daily', d, tpl.weekDay)) return;
+    if (!existingRecIds.has(tpl.id) && !dismissed.has(tpl.id)) {
+      rec.t.push({
+        id: 't-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        recId: tpl.id,
+        title: tpl.title,
+        category: tpl.category || 'Personal',
+        priority: tpl.priority || 'Medium',
+        est: Number(tpl.est) || 30,
+        actMin: 0,
+        carryCount: 0,
+        doneAt: null,
+        done: false
+      });
+    }
+  });
+  return rec;
+}
+const activeDay = () => ensureDay(activeDate);
+
+/* Solar Prayer Time Calculation (IST, UTC+5:30) */
+function calcTimes(date) {
+  const [lat, lon] = S.city.split(',').map(Number);
+  const r = Math.PI / 180;
+  const n = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 6) / 864e5 - 10957.5;
+  const g = (357.529 + 0.98560028 * n) * r;
+  const q = 280.459 + 0.98564736 * n;
+  const L = (q + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * r;
+  const e = (23.439 - 36e-8 * n) * r;
+  const ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)) / r;
+  const dec = Math.asin(Math.sin(e) * Math.sin(L));
+  const eq = ((q - ra + 540) % 360 - 180) / 15;
+  const noon = 12 + 5.5 - lon / 15 - eq;
+  const h = alt => Math.acos((Math.sin(alt) - Math.sin(lat * r) * Math.sin(dec)) / (Math.cos(lat * r) * Math.cos(dec))) / r / 15;
+  const asr = Math.atan(1 / (+S.asr + Math.tan(Math.abs(lat * r - dec))));
+  return {
+    rise: noon - h(-0.833 * r),
+    t: [noon - h(-18 * r), noon + 1/30, noon + h(asr), noon + h(-0.833 * r), noon + h(-18 * r)]
+  };
+}
+const fmtTime = x => {
+  let m = Math.round(x * 60);
+  let H = Math.floor(m / 60);
+  return `${H % 12 || 12}:${String(m % 60).padStart(2, '0')} ${H < 12 ? 'am' : 'pm'}`;
+};
+const nowIST = () => {
+  const d = new Date();
+  return ((d.getUTCHours() + d.getUTCMinutes() / 60) + 5.5) % 24;
+};
+
+/* Helpers for streaks and rates */
+function computeDayRate(rec) {
+  if (!rec) return null;
+  const p = N.filter((_, j) => (rec.p || [])[j]).length;
+  const h = S.habits.length ? S.habits.filter(x => (rec.h || []).includes(x)).length / S.habits.length : 0;
+  const tl = rec.t || [];
+  const t = tl.length ? tl.filter(x => x.done).length / tl.length : null;
+  const parts = [p / 5];
+  if (S.habits.length) parts.push(h);
+  if (t !== null) parts.push(t);
+  return (parts.reduce((a, b) => a + b, 0) / parts.length) * 100;
+}
+
+function computeGentleStreak() {
+  const td = toMidnight(new Date());
+  let streak = 0, d = new Date(td);
+  const meets = rec => {
+    const p = N.filter((_, j) => (rec.p || [])[j]).length;
+    const hPct = S.habits.length ? (S.habits.filter(x => (rec.h || []).includes(x)).length / S.habits.length) * 100 : 100;
+    const tDone = (rec.t || []).filter(x => x.done).length;
+    return p >= (S.goals.prayers || 4) || hPct >= (S.goals.habitsPct || 70) || tDone >= (S.goals.tasks || 2);
+  };
+  if (!meets(getDayReadonly(d))) d.setDate(d.getDate() - 1);
+  while (meets(getDayReadonly(d))) {
+    streak++;
+    d.setDate(d.getDate() - 1);
+  }
+  return streak;
+}
+
+/* Date Navigator */
+function renderDateNav() {
+  const td = toMidnight(new Date());
+  const isToday = isSameDay(activeDate, td);
+  $('today-date').textContent = td.toLocaleDateString('en-IN', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+  $('active-date-label').textContent = isToday
+    ? 'Today · ' + activeDate.toLocaleDateString('en-IN', {day:'numeric', month:'short'})
+    : activeDate.toLocaleDateString('en-IN', {weekday:'short', day:'numeric', month:'short', year:'numeric'});
+  $('go-today').disabled = isToday;
+}
+$('prev-day').onclick = () => { activeDate = new Date(activeDate.getFullYear(), activeDate.getMonth(), activeDate.getDate() - 1); editingTaskId = null; draw(); };
+$('next-day').onclick = () => { activeDate = new Date(activeDate.getFullYear(), activeDate.getMonth(), activeDate.getDate() + 1); editingTaskId = null; draw(); };
+$('go-today').onclick = () => { activeDate = toMidnight(new Date()); editingTaskId = null; draw(); };
+
+/* Render Prayers & Sun Arc */
+function renderPrayers() {
+  const {t, rise} = calcTimes(activeDate);
+  const now = nowIST();
+  const rec = activeDay();
+  const fri = activeDate.getDay() === 5;
+  const names = N.map((n, i) => i === 1 && fri ? 'Jumu’ah' : n);
+
+  const list = $('prayers');
+  list.textContent = '';
+  names.forEach((n, i) => {
+    const li = document.createElement('li');
+    const span = document.createElement('span');
+    span.className = 'item-main';
+    span.textContent = n;
+    const sm = document.createElement('small');
+    sm.className = 'muted';
+    sm.textContent = fmtTime(t[i]);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn-sm';
+    const on = !!rec.p[i];
+    b.textContent = on ? 'Prayed' : 'Mark prayed';
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.onclick = () => {
+      rec.p[i] = !rec.p[i];
+      save();
+      draw();
+      b.classList.add('pop');
+    };
+    li.append(span, sm, b);
+    list.appendChild(li);
+  });
+
+  let idx = t.findIndex(x => x > now);
+  const wait = (idx < 0 ? t[0] + 24 : t[idx]) - now;
+  idx = idx < 0 ? 0 : idx;
+  const mins = Math.round(wait * 60);
+  $('next').textContent = `Next: ${names[idx]} in ${Math.floor(mins / 60)} h ${mins % 60} min · Sunrise ${fmtTime(rise)}.`;
+
+  const pt = h => {
+    const f = Math.min(1, Math.max(0, (h - t[0]) / (t[4] - t[0])));
+    const a = Math.PI * (1 - f);
+    return [160 + 135 * Math.cos(a), 110 - 90 * Math.sin(a)];
+  };
+  let s = '<path d="M25 110A135 90 0 0 1 295 110" fill="none" stroke="var(--line)" stroke-width="2"/><line x1="10" x2="310" y1="110" y2="110" stroke="var(--line)"/>';
+  t.forEach((h, j) => {
+    const [x, y] = pt(h);
+    s += `<circle cx="${x}" cy="${y}" r="7" stroke="var(--acc)" stroke-width="2" fill="${rec.p[j] ? 'var(--acc)' : 'var(--bg)'}"/>`;
+    s += `<text x="${x}" y="${j === 0 || j === 4 ? 126 : y + 21}" text-anchor="middle" font-size="10" fill="var(--mute)">${names[j]}</text>`;
+  });
+  if (isSameDay(activeDate, new Date()) && now >= t[0] && now <= t[4]) {
+    const [x, y] = pt(now);
+    s += `<circle class="sun-dot" cx="${x}" cy="${y}" r="5.5" fill="var(--sun)"/>`;
+  }
+  $('arc').innerHTML = s;
+
+  $('qada').textContent = S.qada;
+  $('water').textContent = `${rec.w || 0} / 8`;
+}
+
+/* Render Tasks */
+function renderTasks() {
+  const rec = activeDay();
+  const tasks = rec.t;
+  const done = tasks.filter(x => x.done).length;
+  const estTot = tasks.reduce((s, x) => s + (Number(x.est) || 0), 0);
+  const actTot = tasks.reduce((s, x) => s + (Number(x.actMin) || 0), 0);
+  $('task-summary').textContent = tasks.length
+    ? `${done} done · ${tasks.length - done} remaining · ${fmtEst(estTot) || '0m'} est / ${fmtEst(actTot) || '0m'} actual`
+    : 'No tasks for this day yet. Add one below or pick a template.';
+  $('task-fill').style.width = tasks.length ? `${(done / tasks.length) * 100}%` : '0%';
+
+  const list = $('tasks');
+  list.textContent = '';
+
+  const renderItem = (task, idx) => {
+    const li = document.createElement('li');
+    const isLinked = S.focus.taskId === task.id && S.focus.taskDayKey === key(activeDate);
+    if (task.done) li.className = 'task-done';
+    else if (isLinked) li.className = 'task-focus-active';
+
+    const chk = document.createElement('input');
+    chk.type = 'checkbox';
+    chk.checked = !!task.done;
+    chk.setAttribute('aria-label', 'Mark ' + task.title);
+    chk.onchange = () => {
+      task.done = chk.checked;
+      task.doneAt = task.done ? Date.now() : null;
+      save();
+      draw();
+    };
+
+    const body = document.createElement('div');
+    body.className = 'item-main';
+    if (editingTaskId === task.id) {
+      const inp = document.createElement('input');
+      inp.value = task.title;
+      inp.style.width = '100%';
+      const commit = () => {
+        const v = inp.value.trim();
+        if (v) task.title = v;
+        editingTaskId = null;
+        save();
+        renderTasks();
+        renderFocusTimer();
+      };
+      inp.onkeydown = e => { if (e.key === 'Enter') commit(); if (e.key === 'Escape') { editingTaskId = null; renderTasks(); } };
+      inp.onblur = commit;
+      body.appendChild(inp);
+      setTimeout(() => inp.focus(), 0);
+    } else {
+      const titleRow = document.createElement('div');
+      titleRow.style.cssText = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap';
+      const title = document.createElement('span');
+      title.className = 'task-title';
+      title.textContent = task.title;
+      title.ondblclick = () => { editingTaskId = task.id; renderTasks(); };
+      const cBadge = document.createElement('span');
+      cBadge.className = 'badge cat';
+      cBadge.textContent = task.category || 'Personal';
+      const pBadge = document.createElement('span');
+      pBadge.className = 'prio-badge';
+      pBadge.dataset.prio = task.priority || 'Medium';
+      pBadge.textContent = task.priority || 'Medium';
+      titleRow.append(title, cBadge, pBadge);
+      if (task.est) {
+        const eb = document.createElement('span');
+        eb.className = 'badge';
+        eb.textContent = fmtEst(task.est);
+        titleRow.appendChild(eb);
+      }
+      if (task.carryCount > 0) {
+        const cb = document.createElement('span');
+        cb.className = 'badge';
+        cb.textContent = `↪ ${task.carryCount}×`;
+        titleRow.appendChild(cb);
+      }
+      if (task.recId) {
+        const rb = document.createElement('span');
+        rb.className = 'badge';
+        rb.textContent = '↻';
+        titleRow.appendChild(rb);
+      }
+      body.appendChild(titleRow);
+
+      const meta = document.createElement('div');
+      meta.style.cssText = 'display:flex;align-items:center;gap:6px;margin-top:3px;flex-wrap:wrap';
+      const actLbl = document.createElement('label');
+      actLbl.className = 'muted';
+      actLbl.style.fontSize = '0.72rem';
+      actLbl.textContent = 'Actual min: ';
+      const actIn = document.createElement('input');
+      actIn.type = 'number';
+      actIn.min = '0';
+      actIn.max = '999';
+      actIn.style.cssText = 'width:58px;padding:1px 5px;font-size:.72rem;border-radius:6px';
+      actIn.value = task.actMin || '';
+      actIn.placeholder = String(task.est || 0);
+      actIn.onchange = () => {
+        task.actMin = Math.max(0, Number(actIn.value) || 0);
+        save();
+        renderDailySummary();
+        renderTrends();
+      };
+      actLbl.appendChild(actIn);
+      meta.appendChild(actLbl);
+      if (task.done && task.doneAt) {
+        const ts = document.createElement('small');
+        ts.className = 'muted';
+        ts.style.fontSize = '0.72rem';
+        ts.textContent = 'Done ' + new Date(task.doneAt).toLocaleTimeString('en-IN', {hour:'numeric', minute:'2-digit'});
+        meta.appendChild(ts);
+      }
+      body.appendChild(meta);
+    }
+
+    const actions = document.createElement('div');
+    actions.style.cssText = 'display:flex;gap:2px;flex-shrink:0;align-items:center';
+    if (!task.done) {
+      const foc = document.createElement('button');
+      foc.type = 'button';
+      foc.className = 'btn-sm btn-ghost';
+      foc.title = 'Focus on this task';
+      foc.setAttribute('aria-label', 'Focus on ' + task.title);
+      foc.textContent = isLinked && S.focus.running ? '⏸' : '⏱';
+      foc.onclick = () => focusOnTask(task.id, key(activeDate));
+      actions.appendChild(foc);
+    }
+    const up = document.createElement('button');
+    up.type = 'button'; up.className = 'btn-sm btn-ghost'; up.textContent = '↑'; up.disabled = idx === 0;
+    up.onclick = () => { [tasks[idx-1], tasks[idx]] = [tasks[idx], tasks[idx-1]]; save(); renderTasks(); };
+    const dn = document.createElement('button');
+    dn.type = 'button'; dn.className = 'btn-sm btn-ghost'; dn.textContent = '↓'; dn.disabled = idx === tasks.length - 1;
+    dn.onclick = () => { [tasks[idx+1], tasks[idx]] = [tasks[idx], tasks[idx+1]]; save(); renderTasks(); };
+    const ed = document.createElement('button');
+    ed.type = 'button'; ed.className = 'btn-sm btn-ghost'; ed.textContent = '✎';
+    ed.onclick = () => { editingTaskId = task.id; renderTasks(); };
+    const del = document.createElement('button');
+    del.type = 'button'; del.className = 'btn-sm btn-ghost btn-danger'; del.textContent = '✕';
+    del.onclick = () => {
+      if (task.recId) rec.dismissedRec.push(task.recId);
+      if (S.focus.taskId === task.id && S.focus.taskDayKey === key(activeDate)) {
+        S.focus.taskId = '';
+        S.focus.taskDayKey = '';
+      }
+      rec.t = tasks.filter(x => x.id !== task.id);
+      save();
+      draw();
+    };
+    actions.append(up, dn, ed, del);
+    li.append(chk, body, actions);
+    list.appendChild(li);
+  };
+
+  if (S.taskGroup === 'category') {
+    CATS.forEach(cat => {
+      const subset = tasks.filter(t => (t.category || 'Personal') === cat);
+      if (!subset.length) return;
+      const hdr = document.createElement('div');
+      hdr.className = 'group-header';
+      hdr.textContent = `${cat} (${subset.filter(x => x.done).length}/${subset.length})`;
+      list.appendChild(hdr);
+      subset.forEach(t => renderItem(t, tasks.indexOf(t)));
+    });
+  } else {
+    tasks.forEach((t, i) => renderItem(t, i));
+  }
+
+  /* Recurring Manager */
+  $('rec-count').textContent = S.recurring.length;
+  const rl = $('rec-list');
+  rl.textContent = '';
+  if (!S.recurring.length) {
+    const empty = document.createElement('li');
+    empty.className = 'muted';
+    empty.style.fontSize = '0.82rem';
+    empty.textContent = 'No recurring task templates yet.';
+    rl.appendChild(empty);
+  } else {
+    const wdNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    S.recurring.forEach(tpl => {
+      const li = document.createElement('li');
+      const sp = document.createElement('span');
+      sp.className = 'item-main';
+      sp.textContent = `${tpl.title} (${tpl.category})`;
+      const sm = document.createElement('small');
+      sm.className = 'muted';
+      sm.textContent = tpl.freq === 'weekdays' ? 'Mon–Fri' : tpl.freq === 'weekends' ? 'Sat–Sun' : tpl.freq === 'weekly' ? `Weekly (${wdNames[tpl.weekDay ?? 1]})` : 'Daily';
+      const rm = document.createElement('button');
+      rm.type = 'button'; rm.className = 'btn-sm btn-ghost btn-danger'; rm.textContent = '✕';
+      rm.onclick = () => { S.recurring = S.recurring.filter(x => x.id !== tpl.id); save(); renderTasks(); };
+      li.append(sp, sm, rm);
+      rl.appendChild(li);
+    });
+  }
+}
+
+$('task-rec').onchange = e => { $('task-freq').style.display = e.target.checked ? '' : 'none'; };
+$('task-form').onsubmit = e => {
+  e.preventDefault();
+  const title = $('task-input').value.trim();
+  if (!title) return;
+  const category = $('task-cat').value;
+  const priority = $('task-prio').value;
+  const est = Math.max(5, Number($('task-est').value) || 30);
+  const isRec = $('task-rec').checked;
+  const freq = $('task-freq').value;
+  let recId = null;
+  if (isRec) {
+    recId = 'rec-' + Date.now();
+    S.recurring.push({id: recId, title, category, priority, est, freq, weekDay: activeDate.getDay()});
+  }
+  activeDay().t.push({
+    id: 't-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+    recId, title, category, priority, est, actMin: 0, carryCount: 0, doneAt: null, done: false
+  });
+  $('task-input').value = '';
+  save();
+  draw();
+  showToast('Task added');
+};
+
+document.querySelectorAll('[data-group]').forEach(b => {
+  b.setAttribute('aria-pressed', b.dataset.group === S.taskGroup ? 'true' : 'false');
+  b.onclick = () => {
+    S.taskGroup = b.dataset.group;
+    document.querySelectorAll('[data-group]').forEach(x => x.setAttribute('aria-pressed', x.dataset.group === S.taskGroup ? 'true' : 'false'));
+    save();
+    renderTasks();
+  };
+});
+
+document.querySelectorAll('[data-tpl]').forEach(b => {
+  b.onclick = () => {
+    const items = TEMPLATES[b.dataset.tpl] || [];
+    const rec = activeDay();
+    items.forEach(it => {
+      rec.t.push({
+        id: 't-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        title: it.title, category: it.category, priority: it.priority, est: it.est,
+        actMin: 0, carryCount: 0, doneAt: null, done: false
+      });
+    });
+    save();
+    draw();
+    showToast(`Added ${items.length} tasks from template`);
+  };
+});
+
+/* Focus / Pomodoro Timer (auto-logs minutes into linked task's actMin) */
+function findLinkedTask() {
+  if (!S.focus.taskId) return null;
+  const k = S.focus.taskDayKey || key(activeDate);
+  const rec = S.days[k];
+  if (!rec || !Array.isArray(rec.t)) return null;
+  return rec.t.find(t => t.id === S.focus.taskId) || null;
+}
+
+function getFocusRemaining() {
+  if (S.focus.running && S.focus.endAt) {
+    return Math.max(0, (S.focus.endAt - Date.now()) / 1000);
+  }
+  return Math.max(0, S.focus.remainingSec);
+}
+
+function syncFocusTimerTick() {
+  if (S.focus.running && !_focusTick) {
+    _focusTick = setInterval(() => {
+      const rem = getFocusRemaining();
+      if (rem <= 0) {
+        completeFocusSession(false);
+      } else {
+        updateFocusDisplay();
+      }
+    }, 250);
+  } else if (!S.focus.running && _focusTick) {
+    clearInterval(_focusTick);
+    _focusTick = null;
+  }
+}
+
+function logFocusMinutes(mins, isPartial) {
+  const rounded = Math.max(0, Math.round(mins));
+  if (rounded <= 0) return null;
+  const targetKey = S.focus.taskDayKey || key(activeDate);
+  const dayRec = S.days[targetKey] || activeDay();
+  dayRec.focusMin = (dayRec.focusMin || 0) + rounded;
+  if (!isPartial || rounded >= 5) dayRec.focusSessions = (dayRec.focusSessions || 0) + 1;
+  const task = findLinkedTask();
+  if (task) {
+    task.actMin = (Number(task.actMin) || 0) + rounded;
+    return task.title;
+  }
+  return null;
+}
+
+function setFocusMode(mode, silent) {
+  S.focus.running = false;
+  S.focus.endAt = null;
+  S.focus.mode = mode;
+  const mins = Math.max(1, Number(S.focus.durations[mode]) || (mode === 'focus' ? 25 : mode === 'short' ? 5 : 15));
+  S.focus.totalSec = mins * 60;
+  S.focus.remainingSec = S.focus.totalSec;
+  syncFocusTimerTick();
+  save();
+  renderFocusTimer();
+  if (!silent) renderTasks();
+}
+
+function completeFocusSession(manual) {
+  const elapsedSec = Math.max(0, S.focus.totalSec - getFocusRemaining());
+  const wasFocus = S.focus.mode === 'focus';
+  S.focus.running = false;
+  S.focus.endAt = null;
+  syncFocusTimerTick();
+
+  if (wasFocus) {
+    const mins = manual ? (elapsedSec >= 15 ? Math.max(1, Math.round(elapsedSec / 60)) : 0) : Math.max(1, Math.round(S.focus.totalSec / 60));
+    if (mins > 0) {
+      const taskTitle = logFocusMinutes(mins, manual);
+      showToast(taskTitle ? `Logged ${mins}m to "${taskTitle}"` : `Logged ${mins}m focus session`);
+      if (!manual && 'Notification' in window && Notification.permission === 'granted' && S.reminders.enabled) {
+        new Notification('Five Times · Focus complete', {body: taskTitle ? `Logged ${mins}m to "${taskTitle}". Time for a short break.` : `Logged ${mins}m. Time for a break.`});
+      }
+    } else if (manual) {
+      showToast('Run for at least 15 seconds to log time');
+    }
+    if (!manual) {
+      playChime();
+      const sessions = (ensureDay(new Date()).focusSessions || 0);
+      setFocusMode(sessions > 0 && sessions % 4 === 0 ? 'long' : 'short', true);
+    } else {
+      S.focus.remainingSec = S.focus.totalSec;
+    }
+  } else {
+    if (!manual) {
+      playChime();
+      showToast('Break finished — ready to focus');
+      setFocusMode('focus', true);
+    } else {
+      S.focus.remainingSec = S.focus.totalSec;
+    }
+  }
+  save();
+  renderTasks();
+  renderDailySummary();
+  renderTrends();
+  renderFocusTimer();
+}
+
+function toggleFocusRun() {
+  if (S.focus.running) {
+    S.focus.remainingSec = getFocusRemaining();
+    S.focus.running = false;
+    S.focus.endAt = null;
+  } else {
+    if (S.focus.remainingSec <= 1) S.focus.remainingSec = S.focus.totalSec;
+    S.focus.running = true;
+    S.focus.endAt = Date.now() + S.focus.remainingSec * 1000;
+  }
+  syncFocusTimerTick();
+  save();
+  renderFocusTimer();
+  renderTasks();
+}
+
+function focusOnTask(taskId, dayKey) {
+  const alreadyLinked = S.focus.taskId === taskId && S.focus.taskDayKey === dayKey;
+  if (alreadyLinked && S.focus.running) {
+    toggleFocusRun();
+    return;
+  }
+  S.focus.taskId = taskId;
+  S.focus.taskDayKey = dayKey;
+  if (S.focus.mode !== 'focus') setFocusMode('focus', true);
+  save();
+  renderFocusTimer();
+  renderTasks();
+  $('focus-heading').scrollIntoView({behavior:'smooth', block:'start'});
+  showToast('Task linked to Focus timer');
+}
+
+function updateFocusDisplay() {
+  const rem = getFocusRemaining();
+  const total = Math.max(1, S.focus.totalSec);
+  const clock = fmtClock(rem);
+  $('focus-time').textContent = clock;
+  $('focus-mini-time').textContent = `⏱ ${clock}`;
+  const pct = Math.min(1, Math.max(0, 1 - rem / total));
+  const ring = $('focus-ring-prog');
+  ring.style.strokeDasharray = String(FOCUS_RING_CIRC);
+  ring.style.strokeDashoffset = String(FOCUS_RING_CIRC * (1 - pct));
+  if (S.focus.running) {
+    document.title = `${clock} · ${S.focus.mode === 'focus' ? 'Focus' : 'Break'} — Five Times`;
+  } else {
+    document.title = BASE_TITLE;
+  }
+  const showMini = S.focus.running && !_focusInView;
+  $('focus-mini').hidden = !showMini;
+  $('focus-mini').classList.toggle('is-break', S.focus.mode !== 'focus');
+  $('focus-mini-toggle').textContent = S.focus.running ? 'Pause' : 'Resume';
+}
+
+function renderFocusTimer() {
+  const mode = S.focus.mode;
+  $('focus-panel').classList.toggle('is-break', mode !== 'focus');
+  document.querySelectorAll('[data-focus-mode]').forEach(b => {
+    b.setAttribute('aria-pressed', b.dataset.focusMode === mode ? 'true' : 'false');
+  });
+  $('focus-mode-lbl').textContent = mode === 'focus' ? 'Focus session' : mode === 'short' ? 'Short break' : 'Long break';
+  $('focus-start').textContent = S.focus.running ? 'Pause' : (S.focus.remainingSec < S.focus.totalSec && S.focus.remainingSec > 0 ? 'Resume' : 'Start');
+  $('focus-log-now').style.display = mode === 'focus' ? '' : 'none';
+  $('focus-sound').checked = !!S.focus.sound;
+
+  const dur = S.focus.durations[mode] || 25;
+  $('focus-custom-min').value = String(dur);
+  document.querySelectorAll('[data-focus-min]').forEach(b => {
+    b.setAttribute('aria-pressed', Number(b.dataset.focusMin) === Number(dur) ? 'true' : 'false');
+  });
+
+  // Populate task selector from active day (plus keep linked task if from another day)
+  const sel = $('focus-task-select');
+  const k = key(activeDate);
+  const openTasks = activeDay().t.filter(t => !t.done);
+  sel.textContent = '';
+  const noneOpt = document.createElement('option');
+  noneOpt.value = '';
+  noneOpt.textContent = 'No linked task (general focus)';
+  sel.appendChild(noneOpt);
+
+  let foundSelected = false;
+  openTasks.forEach(t => {
+    const opt = document.createElement('option');
+    opt.value = `${k}::${t.id}`;
+    opt.textContent = `${t.title}${t.actMin ? ` (${fmtEst(t.actMin)} logged)` : ''}`;
+    if (S.focus.taskId === t.id && S.focus.taskDayKey === k) {
+      opt.selected = true;
+      foundSelected = true;
+    }
+    sel.appendChild(opt);
+  });
+  const linked = findLinkedTask();
+  if (linked && !foundSelected) {
+    const opt = document.createElement('option');
+    opt.value = `${S.focus.taskDayKey}::${linked.id}`;
+    opt.textContent = `${linked.title} (${S.focus.taskDayKey})`;
+    opt.selected = true;
+    sel.appendChild(opt);
+  }
+  $('focus-task-lbl').textContent = linked ? linked.title : 'No linked task';
+
+  // Daily stats & 4-session dots
+  const todayRec = getDayReadonly(toMidnight(new Date()));
+  const sess = todayRec.focusSessions || 0;
+  const fMin = todayRec.focusMin || 0;
+  const cycleDone = sess % 4 === 0 && sess > 0 && S.focus.mode === 'long' ? 4 : sess % 4;
+  $('focus-dots').innerHTML = [0,1,2,3].map(i => `<span class="focus-dot${i < cycleDone ? ' done' : ''}"></span>`).join('');
+  $('focus-today-stats').textContent = `Today: ${fmtEst(fMin) || '0m'} · ${sess} session${sess===1?'':'s'}`;
+
+  updateFocusDisplay();
+}
+
+document.querySelectorAll('[data-focus-mode]').forEach(b => {
+  b.onclick = () => setFocusMode(b.dataset.focusMode);
+});
+document.querySelectorAll('[data-focus-min]').forEach(b => {
+  b.onclick = () => {
+    const m = Number(b.dataset.focusMin);
+    S.focus.durations[S.focus.mode] = m;
+    setFocusMode(S.focus.mode, true);
+  };
+});
+$('focus-custom-min').onchange = () => {
+  const m = Math.max(1, Math.min(180, Number($('focus-custom-min').value) || 25));
+  S.focus.durations[S.focus.mode] = m;
+  setFocusMode(S.focus.mode, true);
+};
+$('focus-task-select').onchange = () => {
+  const v = $('focus-task-select').value;
+  if (!v) {
+    S.focus.taskId = '';
+    S.focus.taskDayKey = '';
+  } else {
+    const sep = v.indexOf('::');
+    S.focus.taskDayKey = v.slice(0, sep);
+    S.focus.taskId = v.slice(sep + 2);
+  }
+  save();
+  renderFocusTimer();
+  renderTasks();
+};
+$('focus-start').onclick = toggleFocusRun;
+$('focus-reset').onclick = () => {
+  S.focus.running = false;
+  S.focus.endAt = null;
+  S.focus.remainingSec = S.focus.totalSec;
+  syncFocusTimerTick();
+  save();
+  renderFocusTimer();
+  renderTasks();
+};
+$('focus-log-now').onclick = () => completeFocusSession(true);
+$('focus-sound').onchange = e => { S.focus.sound = e.target.checked; save(); };
+$('focus-mini-toggle').onclick = toggleFocusRun;
+$('focus-mini-time').onclick = () => $('focus-heading').scrollIntoView({behavior:'smooth', block:'start'});
+
+if ('IntersectionObserver' in window) {
+  const obs = new IntersectionObserver(entries => {
+    _focusInView = entries[0]?.isIntersecting ?? true;
+    updateFocusDisplay();
+  }, {threshold: 0.15});
+  obs.observe($('focus-panel'));
+}
+
+/* Daily Habits */
+function renderHabits() {
+  const rec = activeDay();
+  const ul = $('habits');
+  ul.textContent = '';
+  S.habits.forEach(h => {
+    const on = rec.h.includes(h);
+    const li = document.createElement('li');
+    const sp = document.createElement('span');
+    sp.className = 'item-main';
+    sp.textContent = h;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn-sm';
+    b.textContent = on ? 'Done' : 'Mark done';
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.onclick = () => {
+      rec.h = on ? rec.h.filter(v => v !== h) : [...rec.h, h];
+      rec.a = S.habits.length > 0 && S.habits.every(x => rec.h.includes(x));
+      save();
+      draw();
+    };
+    const del = document.createElement('button');
+    del.type = 'button'; del.className = 'btn-sm btn-ghost btn-danger'; del.textContent = '✕';
+    del.onclick = () => { S.habits = S.habits.filter(x => x !== h); save(); draw(); };
+    li.append(sp, b, del);
+    ul.appendChild(li);
+  });
+  const done = S.habits.filter(h => rec.h.includes(h)).length;
+  $('prog').textContent = `${done} of ${S.habits.length} done`;
+  $('fill').style.width = S.habits.length ? `${(done / S.habits.length) * 100}%` : '0%';
+}
+$('add-habit-form').onsubmit = e => {
+  e.preventDefault();
+  const v = $('new-habit').value.trim();
+  if (v && !S.habits.includes(v)) S.habits.push(v);
+  $('new-habit').value = '';
+  save();
+  draw();
+};
+
+/* Calendar Events & .ics Import */
+function renderEvents() {
+  const rec = activeDay();
+  const ul = $('events');
+  ul.textContent = '';
+  if (!rec.ev.length) {
+    const li = document.createElement('li');
+    li.className = 'muted';
+    li.style.fontSize = '0.84rem';
+    li.textContent = 'No events scheduled for this day.';
+    ul.appendChild(li);
+    return;
+  }
+  rec.ev.forEach((ev, idx) => {
+    const li = document.createElement('li');
+    const sp = document.createElement('span');
+    sp.className = 'item-main';
+    sp.textContent = ev.title;
+    const sm = document.createElement('small');
+    sm.className = 'muted';
+    sm.textContent = ev.time || 'All day';
+    const del = document.createElement('button');
+    del.type = 'button'; del.className = 'btn-sm btn-ghost btn-danger'; del.textContent = '✕';
+    del.onclick = () => { rec.ev.splice(idx, 1); save(); renderEvents(); };
+    li.append(sp, sm, del);
+    ul.appendChild(li);
+  });
+}
+$('event-form').onsubmit = e => {
+  e.preventDefault();
+  const title = $('event-title').value.trim();
+  if (!title) return;
+  activeDay().ev.push({title, time: $('event-time').value || 'All day', category: 'Personal'});
+  $('event-title').value = '';
+  $('event-time').value = '';
+  save();
+  renderEvents();
+  showToast('Event added');
+};
+$('ics-import').onchange = e => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const text = String(reader.result || '');
+    const blocks = text.split('BEGIN:VEVENT').slice(1);
+    let count = 0;
+    blocks.forEach(blk => {
+      const sum = (blk.match(/SUMMARY:(.+)/) || [])[1]?.trim();
+      const dt = (blk.match(/DTSTART[^:]*:(\d{8})(?:T(\d{2})(\d{2}))?/) || []);
+      if (sum && dt[1]) {
+        const y = +dt[1].slice(0,4), m = +dt[1].slice(4,6), d = +dt[1].slice(6,8);
+        const rec = ensureDay(new Date(y, m - 1, d));
+        const time = dt[2] ? `${dt[2]}:${dt[3]}` : 'All day';
+        rec.ev.push({title: sum, time, category: 'Personal'});
+        count++;
+      }
+    });
+    save();
+    renderEvents();
+    $('ics-status').textContent = count ? `Imported ${count} events.` : 'No valid VEVENT entries found.';
+  };
+  reader.readAsText(file);
+};
+
+/* Daily Notes Auto-Save */
+let noteTimer;
+function renderNotes() {
+  $('daily-notes').value = activeDay().notes || '';
+  $('note-saved').textContent = '';
+}
+$('daily-notes').oninput = () => {
+  activeDay().notes = $('daily-notes').value;
+  $('note-saved').textContent = 'Saving...';
+  clearTimeout(noteTimer);
+  noteTimer = setTimeout(() => {
+    save();
+    $('note-saved').textContent = 'Saved';
+  }, 400);
+};
+
+/* Automation Banners: Unusual Day, Nudge, Rollover */
+function renderUnusualFlag() {
+  const el = $('unusual-flag');
+  const td = toMidnight(new Date());
+  const rates = [];
+  for (let i = 1; i <= 30; i++) {
+    const d = new Date(td.getFullYear(), td.getMonth(), td.getDate() - i);
+    const r = computeDayRate(S.days[key(d)]);
+    if (r !== null) rates.push(r);
+  }
+  const cur = computeDayRate(activeDay());
+  if (rates.length < 5 || cur === null) { el.hidden = true; return; }
+  const mean = rates.reduce((a, b) => a + b, 0) / rates.length;
+  const std = Math.sqrt(rates.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / rates.length);
+  if (std < 8) { el.hidden = true; return; }
+  if (cur >= mean + std * 1.15) {
+    el.hidden = false; el.className = 'flag-badge high';
+    el.textContent = `★ Standout day (${Math.round(cur)}% vs ${Math.round(mean)}% avg)`;
+  } else if (cur <= mean - std * 1.15) {
+    el.hidden = false; el.className = 'flag-badge low';
+    el.textContent = `◐ Light day (${Math.round(cur)}% vs ${Math.round(mean)}% avg) — reset tomorrow.`;
+  } else {
+    el.hidden = true;
+  }
+}
+
+function renderNudge() {
+  const box = $('nudge-box');
+  if (!isSameDay(activeDate, new Date())) { box.hidden = true; return; }
+  const highOpen = activeDay().t.filter(t => !t.done && t.priority === 'High');
+  if (!highOpen.length || new Date().getHours() < 15) { box.hidden = true; return; }
+  box.hidden = false;
+  box.className = 'nudge-banner';
+  box.innerHTML = `<span><strong>Nudge:</strong> ${highOpen.length} high-priority task${highOpen.length===1?'':'s'} still open today (${highOpen.slice(0,2).map(t=>t.title).join(', ')}).</span><a href="#tasks-heading" style="color:var(--acc);font-weight:600;text-decoration:none">View →</a>`;
+}
+
+function renderRollover() {
+  const box = $('rollover-box');
+  const td = toMidnight(new Date());
+  const tdKey = key(td);
+  if (!isSameDay(activeDate, td) || S.rolloverDismissed[tdKey]) { box.hidden = true; return; }
+  let yd = null, pending = [];
+  for (let back = 1; back <= 7; back++) {
+    const cand = new Date(td.getFullYear(), td.getMonth(), td.getDate() - back);
+    const rec = S.days[key(cand)];
+    if (!rec || !Array.isArray(rec.t)) continue;
+    const un = rec.t.filter(t => !t.done);
+    if (un.length) { yd = cand; pending = un; break; }
+  }
+  if (!pending.length) { box.hidden = true; return; }
+  const tomorrow = new Date(td.getFullYear(), td.getMonth(), td.getDate() + 1);
+  const pad = n => String(n).padStart(2, '0');
+  const tomISO = `${tomorrow.getFullYear()}-${pad(tomorrow.getMonth()+1)}-${pad(tomorrow.getDate())}`;
+
+  box.hidden = false;
+  box.className = 'rollover-banner';
+  box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+    <strong style="font-size:.9rem">Unfinished from ${yd.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})} (${pending.length})</strong>
+    <div style="display:flex;gap:6px">
+      <button type="button" class="btn-sm btn-primary" id="roll-all">Move all to today</button>
+      <button type="button" class="btn-sm btn-ghost" id="roll-dismiss">Leave in history</button>
+    </div>
+  </div>`;
+  pending.forEach(item => {
+    const row = document.createElement('div');
+    row.className = 'rollover-item';
+    const sp = document.createElement('span');
+    sp.textContent = `${item.title} (${item.category || 'Personal'})`;
+    const acts = document.createElement('div');
+    acts.style.cssText = 'display:flex;gap:5px;align-items:center;flex-wrap:wrap';
+    const mv = document.createElement('button');
+    mv.type = 'button'; mv.className = 'btn-sm btn-primary'; mv.textContent = 'Today';
+    mv.onclick = () => {
+      const tr = ensureDay(td);
+      tr.t.push({id:'t-'+Date.now()+'-'+Math.random().toString(36).slice(2,6), title:item.title, category:item.category||'Personal', priority:item.priority||'Medium', est:item.est||30, actMin:0, carryCount:(item.carryCount||0)+1, doneAt:null, done:false});
+      tr.rescheduled = (tr.rescheduled || 0) + 1;
+      item.done = true; save(); draw(); showToast('Moved to Today');
+    };
+    const di = document.createElement('input');
+    di.type = 'date'; di.value = tomISO; di.style.cssText = 'padding:2px 5px;font-size:.75rem';
+    const rs = document.createElement('button');
+    rs.type = 'button'; rs.className = 'btn-sm'; rs.textContent = 'Reschedule';
+    rs.onclick = () => {
+      if (!di.value) return;
+      const [yy, mm, dd] = di.value.split('-').map(Number);
+      const tr = ensureDay(new Date(yy, mm-1, dd));
+      tr.t.push({id:'t-'+Date.now()+'-'+Math.random().toString(36).slice(2,6), title:item.title, category:item.category||'Personal', priority:item.priority||'Medium', est:item.est||30, actMin:0, carryCount:(item.carryCount||0)+1, doneAt:null, done:false});
+      tr.rescheduled = (tr.rescheduled || 0) + 1;
+      item.done = true; save(); draw(); showToast(`Rescheduled to ${di.value}`);
+    };
+    acts.append(mv, di, rs);
+    row.append(sp, acts);
+    box.appendChild(row);
+  });
+  $('roll-all').onclick = () => {
+    const tr = ensureDay(td);
+    pending.forEach(item => {
+      tr.t.push({id:'t-'+Date.now()+'-'+Math.random().toString(36).slice(2,6), title:item.title, category:item.category||'Personal', priority:item.priority||'Medium', est:item.est||30, actMin:0, carryCount:(item.carryCount||0)+1, doneAt:null, done:false});
+      tr.rescheduled = (tr.rescheduled || 0) + 1;
+      item.done = true;
+    });
+    S.rolloverDismissed[tdKey] = 1;
+    save(); draw(); showToast(`Moved ${pending.length} tasks to Today`);
+  };
+  $('roll-dismiss').onclick = () => {
+    S.rolloverDismissed[tdKey] = 1;
+    save(); renderRollover(); showToast('Left in history');
+  };
+}
+
+/* Daily Summary & Weekly Review */
+function renderDailySummary() {
+  const rec = activeDay();
+  const done = rec.t.filter(x => x.done).length;
+  const rem = rec.t.length - done;
+  const pDone = N.filter((_, j) => rec.p[j]).length;
+  const estTot = rec.t.reduce((s, x) => s + (Number(x.est) || 0), 0);
+  const actTot = rec.t.reduce((s, x) => s + (Number(x.actMin) || 0), 0);
+  const focMin = rec.focusMin || 0;
+  const focSess = rec.focusSessions || 0;
+  $('daily-summary-grid').innerHTML = `
+    <div class="stat-box"><b>${done}</b><small>Completed</small></div>
+    <div class="stat-box"><b>${rem}</b><small>Remaining</small></div>
+    <div class="stat-box"><b>${rec.rescheduled || 0}</b><small>Rescheduled</small></div>
+    <div class="stat-box"><b>${pDone}/5</b><small>Prayers</small></div>
+  `;
+  $('daily-summary-time').textContent = `Estimated: ${fmtEst(estTot) || '0m'} · Actual logged: ${fmtEst(actTot) || '0m'} · Focused: ${fmtEst(focMin) || '0m'} (${focSess} session${focSess===1?'':'s'})`;
+}
+
+function renderWeeklyReview() {
+  const td = toMidnight(new Date());
+  let fullP = 0, highDone = 0;
+  const unfinished = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(td.getFullYear(), td.getMonth(), td.getDate() - i);
+    const k = key(d);
+    const rec = S.days[k];
+    if (!rec) continue;
+    if (N.every((_, j) => (rec.p || [])[j])) fullP++;
+    (rec.t || []).forEach(t => {
+      if (t.done && t.priority === 'High') highDone++;
+      if (!t.done) unfinished.push({k, t});
+    });
+  }
+  $('review-wins').innerHTML = `• <b>${fullP}</b> full prayer day${fullP===1?'':'s'} · <b>${highDone}</b> high-priority task${highDone===1?'':'s'} done · Gentle streak: <b>${computeGentleStreak()}d</b>`;
+
+  const unEl = $('review-unfinished');
+  unEl.textContent = '';
+  if (!unfinished.length) {
+    unEl.innerHTML = '<span class="muted" style="font-size:.82rem">All caught up!</span>';
+  } else {
+    unfinished.slice(0, 6).forEach(({k, t}) => {
+      const div = document.createElement('div');
+      div.className = 'review-item';
+      div.innerHTML = `<span>${t.title} <small class="muted">(${k})</small></span>`;
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'btn-sm'; btn.textContent = 'Today';
+      btn.onclick = () => {
+        const tr = ensureDay(td);
+        tr.t.push({id:'t-'+Date.now()+'-'+Math.random().toString(36).slice(2,6), title:t.title, category:t.category||'Personal', priority:t.priority||'Medium', est:t.est||30, actMin:0, carryCount:(t.carryCount||0)+1, doneAt:null, done:false});
+        tr.rescheduled = (tr.rescheduled || 0) + 1;
+        t.done = true; save(); draw();
+      };
+      div.appendChild(btn);
+      unEl.appendChild(div);
+    });
+  }
+
+  const prEl = $('review-priorities');
+  prEl.textContent = '';
+  S.nextWeekPriorities.forEach((p, idx) => {
+    const div = document.createElement('div');
+    div.className = 'review-item';
+    div.innerHTML = `<span>• ${p}</span>`;
+    const del = document.createElement('button');
+    del.type = 'button'; del.className = 'btn-sm btn-ghost btn-danger'; del.textContent = '✕';
+    del.onclick = () => { S.nextWeekPriorities.splice(idx, 1); save(); renderWeeklyReview(); };
+    div.appendChild(del);
+    prEl.appendChild(div);
+  });
+}
+$('priority-add-form').onsubmit = e => {
+  e.preventDefault();
+  const v = $('priority-input').value.trim();
+  if (!v) return;
+  S.nextWeekPriorities.push(v);
+  $('priority-input').value = '';
+  save(); renderWeeklyReview();
+};
+
+/* Week Table */
+function renderWeek() {
+  const td = toMidnight(new Date());
+  let fullDays = 0, c = new Date(td);
+  const allP = d => N.every((_, j) => (getDayReadonly(d).p || [])[j]);
+  if (!allP(c)) c.setDate(c.getDate() - 1);
+  while (allP(c)) { fullDays++; c.setDate(c.getDate() - 1); }
+  $('streak').textContent = `Full prayer streak: ${fullDays} ${fullDays === 1 ? 'day' : 'days'}`;
+
+  let html = '<tr><th>Day</th>' + N.map(n => `<th>${n.slice(0,3)}</th>`).join('') + '<th>Tasks</th></tr>';
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(td.getFullYear(), td.getMonth(), td.getDate() - i);
+    const rec = getDayReadonly(d);
+    const tl = rec.t || [];
+    const tdDone = tl.filter(x => x.done).length;
+    const busy = tl.length >= 5 ? ' 🔥' : '';
+    const actCls = isSameDay(d, activeDate) ? ' active-row' : '';
+    html += `<tr class="week-row${actCls}" data-day="${key(d)}">
+      <td><strong>${d.toLocaleDateString('en-IN',{weekday:'short'})}</strong><br><small class="muted">${d.getDate()}</small></td>
+      ${N.map((_, j) => `<td>${(rec.p || [])[j] ? '●' : '○'}</td>`).join('')}
+      <td><span class="badge">${tdDone}/${tl.length}${busy}</span></td>
+    </tr>`;
+  }
+  $('week').innerHTML = html;
+  $('week').querySelectorAll('tr.week-row').forEach(tr => {
+    tr.onclick = () => {
+      const [y, m, d] = tr.dataset.day.split('-').map(Number);
+      activeDate = new Date(y, m - 1, d);
+      editingTaskId = null;
+      draw();
+      window.scrollTo({top: 0, behavior: 'smooth'});
+    };
+  });
+}
+
+/* 2027 Heatmap & Summary Dashboard */
+function renderYear() {
+  const td = toMidnight(new Date());
+  $('mot').textContent = MOTS[Math.round(td / 864e5) % MOTS.length];
+
+  const allP = d => N.every((_, j) => (getDayReadonly(d).p || [])[j]);
+  const allH = d => S.habits.length > 0 && S.habits.every(h => (getDayReadonly(d).h || []).includes(h));
+  const run = ok => {
+    let n = 0, d = new Date(td);
+    if (!ok(d)) d.setDate(d.getDate() - 1);
+    while (ok(d)) { n++; d.setDate(d.getDate() - 1); }
+    return n;
+  };
+  let best = 0, cur = 0;
+  const allKeys = [...Object.keys(S.archive), ...Object.keys(S.days)];
+  const first = allKeys.map(k => { const [a,b,c] = k.split('-').map(Number); return new Date(a, b-1, c); }).sort((a,b)=>a-b)[0] || td;
+  for (let d = new Date(first); d <= td; d.setDate(d.getDate() + 1)) {
+    cur = allP(d) ? cur + 1 : 0;
+    best = Math.max(best, cur);
+  }
+  const pStreak = run(allP), hStreak = run(allH);
+  $('top').textContent = `🔥 Prayer streak: ${pStreak} · Habit streak: ${hStreak} · Best: ${best} · Gentle: ${computeGentleStreak()}`;
+
+  const Y = Math.max(2027, td.getFullYear());
+  const total = (Date.UTC(Y + 1, 0, 1) - Date.UTC(Y, 0, 1)) / 864e5;
+  const g = $('year');
+  g.textContent = '';
+  let fullP = 0, fullH = 0, scoreSum = 0, activeDays = 0;
+
+  for (let i = 0; i < total; i++) {
+    const d = new Date(Y, 0, i + 1);
+    const rec = getDayReadonly(d);
+    const pc = N.filter((_, j) => (rec.p || [])[j]).length;
+    const hc = S.habits.length ? S.habits.filter(h => (rec.h || []).includes(h)).length : 0;
+    const hPct = S.habits.length ? hc / S.habits.length : 0;
+    const comb = (pc / 5 + hPct) / 2;
+    if (pc === 5) fullP++;
+    if (S.habits.length && hc === S.habits.length) fullH++;
+    if (pc > 0 || hc > 0) { scoreSum += comb * 100; activeDays++; }
+
+    const b = document.createElement('button');
+    if (!i) b.style.gridRowStart = d.getDay() + 1;
+    if (S.hmView === 'prayers' && pc) { b.className = 'f-prayer'; b.style.opacity = 0.22 + pc * 0.15; }
+    else if (S.hmView === 'habits' && hc) { b.className = 'f-habit'; b.style.opacity = 0.22 + hPct * 0.78; }
+    else if (S.hmView === 'combined' && comb > 0) { b.className = 'f-comb'; b.style.opacity = 0.2 + comb * 0.8; }
+    if (+d === +td) b.classList.add('now');
+    b.setAttribute('aria-label', `${d.toLocaleDateString('en-IN',{day:'numeric',month:'short'})}: ${pc}/5 prayers, ${hc}/${S.habits.length} habits`);
+    b.onclick = () => {
+      const pills = N.map((n, j) => `<span class="prayer-pill${(rec.p||[])[j]?' done':''}">${n}</span>`).join('');
+      $('day-detail').innerHTML = `<strong>${d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</strong> · Score: <b>${Math.round(comb*100)}%</b> · Water: ${rec.w||0}/8
+        <div class="pill-row">${pills}</div>
+        <div class="muted" style="font-size:.78rem;margin-top:6px">Habits: ${hc}/${S.habits.length} · Tasks: ${(rec.t||[]).filter(t=>t.done).length}/${(rec.t||[]).length}</div>`;
+    };
+    g.appendChild(b);
+  }
+
+  $('yh').textContent = `${Y} Dashboard`;
+  $('ys').textContent = `${fullP} of ${total} days with all five prayers`;
+  $('hm-summary').innerHTML = `
+    <div class="stat-box"><b>${fullP}</b><small>Full prayer days</small></div>
+    <div class="stat-box"><b>${fullH}</b><small>Full habit days</small></div>
+    <div class="stat-box"><b>${activeDays ? Math.round(scoreSum / activeDays) : 0}%</b><small>Avg score</small></div>
+    <div class="stat-box"><b>${pStreak}/${best}</b><small>Streak / Best</small></div>
+  `;
+  const legColor = S.hmView === 'habits' ? 'var(--sun)' : 'var(--acc)';
+  $('hm-legend').innerHTML = `<span>Less</span><i></i><i style="background:${legColor};opacity:.35"></i><i style="background:${legColor};opacity:.65"></i><i style="background:${legColor}"></i><span>More</span>`;
+}
+
+document.querySelectorAll('[data-hm]').forEach(b => {
+  b.setAttribute('aria-pressed', b.dataset.hm === S.hmView ? 'true' : 'false');
+  b.onclick = () => {
+    S.hmView = b.dataset.hm;
+    document.querySelectorAll('[data-hm]').forEach(x => x.setAttribute('aria-pressed', x.dataset.hm === S.hmView ? 'true' : 'false'));
+    save();
+    renderYear();
+  };
+});
+
+/* All 9 Analytics Charts (Pure HTML/CSS/SVG) */
+function renderTrends() {
+  const td = toMidnight(new Date());
+  const allMap = Object.assign({}, S.archive, S.days);
+  const keys = Object.keys(allMap).filter(k => {
+    if (S.trendRange === 'all') return true;
+    const [y, m, d] = k.split('-').map(Number);
+    const diff = (td - new Date(y, m - 1, d)) / 864e5;
+    return diff >= 0 && diff < Number(S.trendRange);
+  });
+
+  // 1. Daily completion rate + average line
+  const rateSpan = S.trendRange === '7' ? 7 : 14;
+  const rateDays = [];
+  for (let i = rateSpan - 1; i >= 0; i--) {
+    const d = new Date(td.getFullYear(), td.getMonth(), td.getDate() - i);
+    const r = computeDayRate(allMap[key(d)]);
+    rateDays.push({label: d.getDate(), val: r === null ? 0 : r, has: r !== null});
+  }
+  const activeVals = rateDays.filter(x => x.has).map(x => x.val);
+  const avgVal = activeVals.length ? Math.round(activeVals.reduce((a, b) => a + b, 0) / activeVals.length) : 0;
+  $('chart-rate-avg').textContent = `Avg: ${avgVal}%`;
+  const bw = 280 / rateSpan, avgY = 72 - (avgVal / 100) * 60;
+  let rSvg = '<svg viewBox="0 0 300 90" style="width:100%;height:auto">';
+  rateDays.forEach((rd, idx) => {
+    const h = Math.max(2, (rd.val / 100) * 60), x = 10 + idx * bw + bw * 0.18, w = bw * 0.64;
+    rSvg += `<rect x="${x}" y="${72 - h}" width="${w}" height="${h}" rx="3" fill="${rd.has ? 'var(--acc)' : 'var(--line)'}" opacity="${rd.has ? 0.9 : 0.45}"/>`;
+    if (rateSpan <= 7 || idx % 2 === 0) rSvg += `<text x="${x + w/2}" y="86" text-anchor="middle" font-size="8" fill="var(--mute)">${rd.label}</text>`;
+  });
+  rSvg += `<line x1="8" x2="292" y1="${avgY}" y2="${avgY}" stroke="var(--sun)" stroke-width="1.5" stroke-dasharray="4 3"/></svg>`;
+  $('chart-daily-rate').innerHTML = rSvg;
+
+  // 2. Planned vs Finished tasks
+  const pvfN = Number(S.pvfRange) || 7;
+  const pvfData = [];
+  let maxPl = 1;
+  for (let i = pvfN - 1; i >= 0; i--) {
+    const d = new Date(td.getFullYear(), td.getMonth(), td.getDate() - i);
+    const tl = (allMap[key(d)] && allMap[key(d)].t) || [];
+    const planned = tl.length, finished = tl.filter(t => t.done).length;
+    maxPl = Math.max(maxPl, planned);
+    pvfData.push({label: d.toLocaleDateString('en-IN',{weekday:'short'}).slice(0,2), planned, finished});
+  }
+  const pw = 280 / pvfN;
+  let pSvg = '<svg viewBox="0 0 300 90" style="width:100%;height:auto">';
+  pvfData.forEach((pd, idx) => {
+    const x = 10 + idx * pw + pw * 0.16, w = pw * 0.68;
+    const hp = (pd.planned / maxPl) * 60, hf = (pd.finished / maxPl) * 60;
+    if (pd.planned) pSvg += `<rect x="${x}" y="${72 - hp}" width="${w}" height="${hp}" rx="3" fill="var(--line)"/>`;
+    if (pd.finished) pSvg += `<rect x="${x}" y="${72 - hf}" width="${w}" height="${hf}" rx="3" fill="var(--acc)"/>`;
+    if (pvfN <= 7 || idx % 2 === 0) pSvg += `<text x="${x + w/2}" y="86" text-anchor="middle" font-size="8" fill="var(--mute)">${pd.label}</text>`;
+  });
+  pSvg += '</svg>';
+  $('chart-pvf').innerHTML = pSvg;
+
+  // Aggregate metrics
+  const catStats = {}; CATS.forEach(c => catStats[c] = {done:0, total:0, est:0, act:0});
+  let totalTasks = 0, carriedTasks = 0;
+  const carryMap = {}, dowDone = [0,0,0,0,0,0,0], todDone = {Morning:0, Afternoon:0, Evening:0, Night:0};
+  const wdPlanned = [0,0,0,0,0,0,0], wdDays = [0,0,0,0,0,0,0];
+  const habWdHits = [0,0,0,0,0,0,0], habWdTotals = [0,0,0,0,0,0,0];
+  const prioStats = {High:{done:0,total:0}, Medium:{done:0,total:0}, Low:{done:0,total:0}};
+
+  keys.forEach(k => {
+    const rec = allMap[k];
+    const [y, m, d] = k.split('-').map(Number);
+    const wd = new Date(y, m - 1, d).getDay();
+    wdDays[wd]++;
+    habWdHits[wd] += S.habits.length ? S.habits.filter(h => (rec.h || []).includes(h)).length / S.habits.length : 0;
+    habWdTotals[wd]++;
+    (rec.t || []).forEach(t => {
+      totalTasks++; wdPlanned[wd]++;
+      const c = catStats[t.category] ? t.category : 'Personal';
+      catStats[c].total++; catStats[c].est += Number(t.est) || 0; catStats[c].act += Number(t.actMin) || 0;
+      const pr = prioStats[t.priority] ? t.priority : 'Medium';
+      prioStats[pr].total++;
+      if (t.done) {
+        catStats[c].done++; prioStats[pr].done++; dowDone[wd]++;
+        if (t.doneAt) {
+          const hr = new Date(t.doneAt).getHours();
+          if (hr >= 5 && hr < 12) todDone.Morning++;
+          else if (hr >= 12 && hr < 17) todDone.Afternoon++;
+          else if (hr >= 17 && hr < 21) todDone.Evening++;
+          else todDone.Night++;
+        }
+      }
+      if ((t.carryCount || 0) > 0) { carriedTasks++; carryMap[t.title] = (carryMap[t.title] || 0) + t.carryCount; }
+    });
+  });
+
+  // 3. Category completion
+  $('trends-cats').innerHTML = CATS.map(c => {
+    const {done, total} = catStats[c], pct = total ? Math.round((done / total) * 100) : 0;
+    return `<div class="trend-row"><div class="trend-label"><span>${c}</span><span class="muted">${done}/${total} (${pct}%)</span></div><div class="trend-track"><div class="trend-fill" style="width:${pct}%"></div></div></div>`;
+  }).join('');
+
+  // 4. Recurring/habit consistency + weekday grid
+  const denom = Math.max(1, keys.length);
+  $('trends-habits').innerHTML = S.habits.slice(0, 5).map(h => {
+    const hits = keys.filter(k => (allMap[k].h || []).includes(h)).length;
+    const pct = Math.round((hits / denom) * 100);
+    return `<div class="trend-row"><div class="trend-label"><span>${h}</span><span class="muted">${hits}/${keys.length||0} (${pct}%)</span></div><div class="trend-track"><div class="trend-fill sun" style="width:${pct}%"></div></div></div>`;
+  }).join('');
+  const wdOrder = [1,2,3,4,5,6,0], wdLabels = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  $('chart-wd-consistency').innerHTML = wdOrder.map(wd => {
+    const pct = habWdTotals[wd] ? Math.round((habWdHits[wd] / habWdTotals[wd]) * 100) : 0;
+    return `<div class="wd-cell" style="${pct>=70?'border-color:var(--acc)':''}"><small class="muted">${wdLabels[wd]}</small><b>${pct}%</b></div>`;
+  }).join('');
+
+  // 5. When tasks get done
+  const maxDow = Math.max(1, ...dowDone);
+  $('chart-when-dow').innerHTML = '<div class="wd-grid">' + wdOrder.map(wd => {
+    const cnt = dowDone[wd];
+    return `<div class="wd-cell" style="${cnt===maxDow&&cnt>0?'border-color:var(--sun)':''}"><small class="muted">${wdLabels[wd]}</small><b>${cnt}</b></div>`;
+  }).join('') + '</div>';
+  const maxTod = Math.max(1, ...Object.values(todDone));
+  $('chart-when-tod').innerHTML = Object.entries(todDone).map(([k, v]) =>
+    `<div class="trend-row"><div class="trend-label"><span>${k}</span><span class="muted">${v}</span></div><div class="trend-track"><div class="trend-fill" style="width:${Math.round(v/maxTod*100)}%"></div></div></div>`
+  ).join('');
+
+  // 6. Carryover rate
+  $('chart-carry-pct').textContent = `${totalTasks ? Math.round((carriedTasks / totalTasks) * 100) : 0}% of tasks`;
+  const topCarry = Object.entries(carryMap).sort((a,b)=>b[1]-a[1]).slice(0,4);
+  $('chart-carry-list').innerHTML = topCarry.length
+    ? topCarry.map(([t, c]) => `<div class="review-item"><span>${t}</span><span class="badge">Moved ${c}×</span></div>`).join('')
+    : '<span class="muted" style="font-size:.82rem">No carried-over tasks in this range.</span>';
+
+  // 7. Estimated vs actual time
+  const totEst = CATS.reduce((s,c)=>s+catStats[c].est,0), totAct = CATS.reduce((s,c)=>s+catStats[c].act,0);
+  $('chart-time-summary').textContent = `Est ${fmtEst(totEst)||'0m'} · Act ${fmtEst(totAct)||'0m'}`;
+  $('chart-time-cats').innerHTML = CATS.map(c => {
+    const {est, act} = catStats[c], mx = Math.max(1, est, act);
+    return `<div class="trend-row"><div class="trend-label"><span>${c}</span><span class="muted">${fmtEst(est)||'0m'} est / ${fmtEst(act)||'0m'} act</span></div><div class="trend-track"><div class="trend-fill sun" style="width:${Math.round(act/mx*100)}%"></div></div></div>`;
+  }).join('');
+
+  // 8. Workload balance
+  const maxWl = Math.max(1, ...wdPlanned.map((p,i)=>wdDays[i]?p/wdDays[i]:0));
+  $('chart-workload').innerHTML = '<div class="wd-grid">' + wdOrder.map(wd => {
+    const avg = wdDays[wd] ? (wdPlanned[wd] / wdDays[wd]).toFixed(1) : '0';
+    return `<div class="wd-cell" style="${Number(avg)/maxWl>0.85&&Number(avg)>0?'border-color:var(--sun)':''}"><small class="muted">${wdLabels[wd]}</small><b>${avg}</b></div>`;
+  }).join('') + '</div>';
+
+  // 9. Priority follow-through
+  $('chart-priority').innerHTML = ['High','Medium','Low'].map(p => {
+    const {done, total} = prioStats[p], pct = total ? Math.round((done/total)*100) : 0;
+    return `<div class="prio-card"><span class="prio-badge" data-prio="${p}">${p}</span><b style="margin-top:4px">${pct}%</b><small class="muted">${done}/${total}</small></div>`;
+  }).join('');
+}
+
+document.querySelectorAll('[data-trend]').forEach(b => {
+  b.setAttribute('aria-pressed', b.dataset.trend === S.trendRange ? 'true' : 'false');
+  b.onclick = () => {
+    S.trendRange = b.dataset.trend;
+    document.querySelectorAll('[data-trend]').forEach(x => x.setAttribute('aria-pressed', x.dataset.trend === S.trendRange ? 'true' : 'false'));
+    save(); renderTrends();
+  };
+});
+document.querySelectorAll('[data-pvf]').forEach(b => {
+  b.setAttribute('aria-pressed', b.dataset.pvf === S.pvfRange ? 'true' : 'false');
+  b.onclick = () => {
+    S.pvfRange = b.dataset.pvf;
+    document.querySelectorAll('[data-pvf]').forEach(x => x.setAttribute('aria-pressed', x.dataset.pvf === S.pvfRange ? 'true' : 'false'));
+    save(); renderTrends();
+  };
+});
+
+/* Search, History & Archive */
+function renderSearchPills() {
+  const wrap = $('search-cat-pills');
+  wrap.textContent = '';
+  ['All', ...CATS].forEach(c => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn-sm';
+    b.textContent = c;
+    b.setAttribute('aria-pressed', searchCat === c ? 'true' : 'false');
+    b.onclick = () => { searchCat = c; renderSearchPills(); renderSearch(); };
+    wrap.appendChild(b);
+  });
+}
+
+function renderSearch() {
+  const q = ($('search-input').value || '').trim().toLowerCase();
+  const st = $('search-status').value, prio = $('search-prio').value;
+  const out = $('search-results');
+  out.textContent = '';
+  const hits = [];
+  const sources = [
+    ...Object.keys(S.days).map(k => ({k, rec: S.days[k], archived: false})),
+    ...Object.keys(S.archive).map(k => ({k, rec: S.archive[k], archived: true}))
+  ].sort((a, b) => b.k.localeCompare(a.k));
+
+  sources.forEach(({k, rec, archived}) => {
+    (rec.t || []).forEach(t => {
+      if (searchCat !== 'All' && (t.category || 'Personal') !== searchCat) return;
+      if (prio !== 'All' && (t.priority || 'Medium') !== prio) return;
+      if (st === 'Done' && !t.done) return;
+      if (st === 'Unfinished' && t.done) return;
+      if (q && !t.title.toLowerCase().includes(q)) return;
+      hits.push({k, archived, type:'Task', text:t.title, meta:`${t.category||'Personal'} · ${t.done?'Done':'Unfinished'}`});
+    });
+    if (q && st === 'All' && prio === 'All' && searchCat === 'All') {
+      (rec.ev || []).forEach(ev => {
+        if ((ev.title || '').toLowerCase().includes(q)) hits.push({k, archived, type:'Event', text:ev.title, meta:ev.time ? `Calendar event · ${ev.time}` : 'Calendar event'});
+      });
+      if ((rec.notes || '').toLowerCase().includes(q)) {
+        hits.push({k, archived, type:'Note', text:rec.notes.slice(0, 80), meta:'Daily note'});
+      }
+    }
+  });
+
+  if (!hits.length) {
+    const li = document.createElement('li');
+    li.className = 'muted';
+    li.style.fontSize = '0.84rem';
+    li.textContent = 'No matching entries found.';
+    out.appendChild(li);
+    return;
+  }
+  hits.slice(0, 20).forEach(h => {
+    const li = document.createElement('li');
+    li.className = 'search-result';
+    const info = document.createElement('div');
+    info.style.minWidth = '0';
+    const title = document.createElement('strong');
+    title.style.fontSize = '.88rem';
+    title.textContent = h.text;
+    info.appendChild(title);
+    if (h.archived) {
+      const badge = document.createElement('span'); badge.className = 'arch-badge'; badge.textContent = 'Archived'; info.appendChild(badge);
+    }
+    const meta = document.createElement('div'); meta.className = 'muted'; meta.style.fontSize = '.75rem'; meta.textContent = `${h.type} · ${h.meta}`; info.appendChild(meta);
+    li.appendChild(info);
+    if (h.archived) {
+      const rb = document.createElement('button');
+      rb.type = 'button'; rb.className = 'btn-sm'; rb.textContent = 'Restore';
+      rb.onclick = e => {
+        e.stopPropagation();
+        S.days[h.k] = S.archive[h.k];
+        delete S.archive[h.k];
+        save(); draw(); showToast(`Restored ${h.k}`);
+      };
+      li.appendChild(rb);
+    } else {
+      const sm = document.createElement('small');
+      sm.className = 'muted'; sm.textContent = h.k;
+      li.appendChild(sm);
+      li.onclick = () => {
+        const [y, m, d] = h.k.split('-').map(Number);
+        activeDate = new Date(y, m - 1, d);
+        editingTaskId = null; draw();
+        window.scrollTo({top: 0, behavior: 'smooth'});
+      };
+    }
+    out.appendChild(li);
+  });
+}
+['search-input','search-status','search-prio'].forEach(id => {
+  $(id).oninput = renderSearch;
+  $(id).onchange = renderSearch;
+});
+
+// Open the progress drawer before following a quick-jump link inside it.
+document.querySelectorAll('.jump-bar a').forEach(link => {
+  link.addEventListener('click', () => {
+    const target = document.querySelector(link.getAttribute('href'));
+    const drawer = target && target.closest('details.more-tools');
+    if (drawer) drawer.open = true;
+  });
+});
+
+/* Archive */
+function runArchive(daysOld) {
+  const td = toMidnight(new Date());
+  let moved = 0;
+  Object.keys(S.days).forEach(k => {
+    const [y, m, d] = k.split('-').map(Number);
+    if ((td - new Date(y, m - 1, d)) / 864e5 > daysOld) {
+      S.archive[k] = S.days[k];
+      delete S.days[k];
+      moved++;
+    }
+  });
+  return moved;
+}
+function renderArchiveStatus() {
+  $('auto-archive-days').value = String(S.autoArchiveDays || 0);
+  const cnt = Object.keys(S.archive).length;
+  $('archive-status').textContent = cnt ? `${cnt} archived day${cnt===1?'':'s'} (searchable above).` : 'No archived entries yet.';
+}
+$('auto-archive-days').onchange = e => {
+  S.autoArchiveDays = Number(e.target.value) || 0;
+  if (S.autoArchiveDays > 0) runArchive(S.autoArchiveDays);
+  save(); draw();
+};
+$('archive-now-btn').onclick = () => {
+  const d = S.autoArchiveDays > 0 ? S.autoArchiveDays : 90;
+  const m = runArchive(d);
+  save(); draw();
+  showToast(m ? `Archived ${m} old entries` : `No entries older than ${d} days`);
+};
+
+/* Goals & Reminders */
+function renderGoalsAndReminders() {
+  $('goal-prayers').value = S.goals.prayers;
+  $('goal-habits').value = S.goals.habitsPct;
+  $('goal-tasks').value = S.goals.tasks;
+  $('gentle-streak-label').textContent = `Current gentle streak: ${computeGentleStreak()} day${computeGentleStreak()===1?'':'s'} (no pressure for perfection).`;
+  $('rem-enabled').checked = !!S.reminders.enabled;
+  $('rem-morning').value = S.reminders.morning || '07:00';
+  $('rem-midday').value = S.reminders.midday || '13:30';
+  $('rem-evening').value = S.reminders.evening || '21:00';
+}
+['goal-prayers','goal-habits','goal-tasks'].forEach(id => {
+  $(id).onchange = () => {
+    S.goals.prayers = Math.max(1, Math.min(5, Number($('goal-prayers').value) || 4));
+    S.goals.habitsPct = Math.max(10, Math.min(100, Number($('goal-habits').value) || 70));
+    S.goals.tasks = Math.max(1, Number($('goal-tasks').value) || 2);
+    save(); draw();
+  };
+});
+['rem-enabled','rem-morning','rem-midday','rem-evening'].forEach(id => {
+  $(id).onchange = () => {
+    S.reminders.enabled = $('rem-enabled').checked;
+    S.reminders.morning = $('rem-morning').value;
+    S.reminders.midday = $('rem-midday').value;
+    S.reminders.evening = $('rem-evening').value;
+    if (S.reminders.enabled && 'Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission().then(permission => {
+        if (permission !== 'granted') {
+          S.reminders.enabled = false;
+          $('rem-enabled').checked = false;
+          save();
+          showToast('Notifications were not enabled. You can still use the tracker without them.');
+        } else showToast('Reminders enabled');
+      });
+    } else if (S.reminders.enabled && (!('Notification' in window) || Notification.permission !== 'granted')) {
+      S.reminders.enabled = false;
+      $('rem-enabled').checked = false;
+      showToast('This browser does not allow reminders here.');
+    }
+    save();
+  };
+});
+
+function checkReminders() {
+  if (!S.reminders.enabled || !('Notification' in window) || Notification.permission !== 'granted') return;
+  const now = new Date();
+  const hhmm = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  const dayKey = key(now);
+  for (const [name, at] of [['Morning', S.reminders.morning], ['Midday', S.reminders.midday], ['Evening', S.reminders.evening]]) {
+    const stamp = `${dayKey}:${name}`;
+    if (at === hhmm && S.reminders.lastSent?.[stamp] !== true) {
+      new Notification(`Five Times · ${name}`, {body:'A gentle reminder to check in with your day.'});
+      S.reminders.lastSent = S.reminders.lastSent || {};
+      S.reminders.lastSent[stamp] = true;
+      save();
+    }
+  }
+}
+
+/* Backup: JSON Export/Import & CSV Export */
+function renderBackupStatus() {
+  $('backup-status').textContent = S.lastBackup ? `Last backup: ${S.lastBackup}` : 'No backup exported yet.';
+}
+$('export-json').onclick = () => {
+  const pad = n => String(n).padStart(2, '0');
+  const d = new Date();
+  const stamp = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  const blob = new Blob([JSON.stringify(S, null, 2)], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `five-times-backup-${stamp}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  S.lastBackup = d.toLocaleString('en-IN');
+  save(); renderBackupStatus();
+  showToast('JSON backup exported');
+};
+$('import-json').onchange = e => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(String(reader.result || ''));
+      if (!parsed || typeof parsed !== 'object' || typeof parsed.days !== 'object') throw new Error('Invalid format');
+      Object.assign(S, parsed);
+      save(); applyTheme(S.theme || 'system'); draw();
+      showToast('Backup imported successfully');
+    } catch (err) {
+      showToast('Invalid JSON backup file');
+    }
+  };
+  reader.readAsText(file);
+};
+$('export-csv').onclick = () => {
+  const rows = [['Date','Type','Title','Category','Priority','Done','EstMin','ActMin']];
+  const all = Object.assign({}, S.archive, S.days);
+  Object.keys(all).sort().forEach(k => {
+    const rec = all[k];
+    (rec.t || []).forEach(t => {
+      rows.push([k, 'Task', `"${(t.title||'').replace(/"/g,'""')}"`, t.category||'Personal', t.priority||'Medium', t.done?'Yes':'No', t.est||0, t.actMin||0]);
+    });
+  });
+  const blob = new Blob([rows.map(r => r.join(',')).join('\n')], {type: 'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `five-times-tasks.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast('CSV exported');
+};
+
+/* Controls: Qada, Water, Tasbih, City, Asr */
+$('qp').onclick = () => { S.qada++; save(); renderPrayers(); };
+$('qm').onclick = () => { S.qada = Math.max(0, S.qada - 1); save(); renderPrayers(); };
+$('wp').onclick = () => { const r = activeDay(); r.w = Math.min(20, (r.w || 0) + 1); save(); renderPrayers(); };
+$('wm').onclick = () => { const r = activeDay(); r.w = Math.max(0, (r.w || 0) - 1); save(); renderPrayers(); };
+$('tap').onclick = () => { S.tas++; $('tap').textContent = S.tas; save(); };
+$('reset-tas').onclick = () => { S.tas = 0; $('tap').textContent = 0; save(); };
+for (const id of ['city','asr']) {
+  $(id).value = S[id];
+  $(id).onchange = e => { S[id] = e.target.value; save(); renderPrayers(); };
+}
+
+/* Main Render Loop */
+function draw() {
+  renderDateNav();
+  renderUnusualFlag();
+  renderNudge();
+  renderRollover();
+  renderPrayers();
+  renderTasks();
+  renderFocusTimer();
+  renderHabits();
+  renderEvents();
+  renderNotes();
+  $('tap').textContent = S.tas;
+  renderDailySummary();
+  renderWeeklyReview();
+  renderGoalsAndReminders();
+  renderWeek();
+  renderYear();
+  renderTrends();
+  renderSearchPills();
+  renderSearch();
+  renderArchiveStatus();
+  renderBackupStatus();
+}
+
+/* Auto-archive on load & midnight IST rollover check */
+if (S.autoArchiveDays > 0) runArchive(S.autoArchiveDays);
+applyTheme(S.theme || 'system');
+ensureDay(new Date());
+syncFocusTimerTick();
+draw();
+setTimeout(() => document.body.classList.remove('intro'), 800);
+
+let lastDayKey = key(new Date());
+setInterval(() => {
+  const nowK = key(new Date());
+  if (nowK !== lastDayKey) {
+    lastDayKey = nowK;
+    ensureDay(new Date());
+    activeDate = toMidnight(new Date());
+    save(); draw();
+    showToast('New day created automatically');
+  } else {
+    renderPrayers();
+    checkReminders();
+  }
+}, 30000);
+</script>
+</body>
+</html>
